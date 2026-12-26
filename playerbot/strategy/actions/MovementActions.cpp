@@ -1,4 +1,5 @@
 
+#include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include "MovementActions.h"
 #include "MotionGenerators/MotionMaster.h"
@@ -448,7 +449,7 @@ bool MovementAction::FlyDirect(const WorldPosition &startPosition, const WorldPo
 
     if (totalDistance > maxDist && !detailedMove && !ai->HasPlayerNearby(movePosition)) //Why walk if you can fly?
     {
-        time_t now = time(0);
+        time_t now = BotGameTime();
 
         AI_VALUE(LastMovement&, "last movement").nextTeleport = now + (time_t)MoveDelay(startPosition.distance(movePosition));
 
@@ -1283,7 +1284,7 @@ bool MovementAction::MinimalMove(PlayerbotAI* ai)
     if (lastMove.lastPath.empty())
         return false;
 
-    time_t now = time(0);
+    time_t now = BotGameTime();
 
     if (lastMove.nextTeleport > now)
         return false;
@@ -1910,7 +1911,7 @@ bool MovementAction::MoveTo2(const WorldPosition& endPos, bool idle, bool react,
     bool detailedMove = ai->AllowActivity(DETAILED_MOVE_ACTIVITY, true);
     if (!detailedMove && lastMove.nextTeleport)
     {
-        time_t now = time(0);
+        time_t now = BotGameTime();
         if (lastMove.nextTeleport > now)
         {
             SetDuration((lastMove.nextTeleport - now) * 1000);
@@ -2034,7 +2035,7 @@ bool MovementAction::MoveTo2(const WorldPosition& endPos, bool idle, bool react,
         WorldPosition teleportPosition = movePath.getBack();
         if (!ai->HasPlayerNearby(teleportPosition))
         {
-            time_t now = time(0);
+            time_t now = BotGameTime();
             lastMove.nextTeleport = now + (time_t)MoveDelay(startPos.distance(teleportPosition));
             return PlayerbotAI::TeleportSafe(bot, teleportPosition.getMapId(),
                 teleportPosition.getX(),
@@ -2188,7 +2189,7 @@ bool MovementAction::MoveTo(uint32 mapId, float x, float y, float z, bool idle, 
 
     if (!detailedMove)
     {
-        time_t now = time(0);
+        time_t now = BotGameTime();
         if (AI_VALUE(LastMovement&, "last movement").nextTeleport > now) //We can not teleport yet. Wait.
         {
             SetDuration((AI_VALUE(LastMovement&, "last movement").nextTeleport - now) * 1000);
@@ -2883,7 +2884,7 @@ bool MovementAction::MoveTo(uint32 mapId, float x, float y, float z, bool idle, 
 
     if (totalDistance > maxDist && !detailedMove && !ai->HasPlayerNearby(movePosition)) //Why walk if you can fly?
     {
-        time_t now = time(0);
+        time_t now = BotGameTime();
 
         lastMove.nextTeleport = now + (time_t)MoveDelay(startPosition.distance(movePosition));
 
@@ -3671,7 +3672,7 @@ bool MovementAction::Flee(Unit *target)
     const bool isTarget = ref && ref->getTarget() == bot;
 
     time_t lastFlee = AI_VALUE(LastMovement&, "last movement").lastFlee;
-    time_t now = time(0);
+    time_t now = BotGameTime();
     uint32 fleeDelay = urand(2, sPlayerbotAIConfig.returnDelay / 1000);
 
     // let hunter/kiter kite mob
@@ -3857,7 +3858,7 @@ bool MovementAction::Flee(Unit *target)
         float rx, ry, rz;
         if (!manager.CalculateDestination(&rx, &ry, &rz))
         {
-            AI_VALUE(LastMovement&, "last movement").lastFlee = time(0);
+            AI_VALUE(LastMovement&, "last movement").lastFlee = BotGameTime();
 
             if (ai->HasRealPlayerMaster() || ai->IsRealPlayer(target))
                 return false;
@@ -3880,7 +3881,7 @@ bool MovementAction::Flee(Unit *target)
 
         if(MoveTo(target->GetMapId(), rx, ry, rz))
         {
-            AI_VALUE(LastMovement&, "last movement").lastFlee = time(0);
+            AI_VALUE(LastMovement&, "last movement").lastFlee = BotGameTime();
             AI_VALUE(LastMovement&, "last movement").lastFleeTo = WorldPosition(target->GetMapId(), rx, ry, rz);
             succeeded = true;
         }

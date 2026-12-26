@@ -1,4 +1,5 @@
 
+#include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include "StuckValues.h"
 
@@ -25,7 +26,7 @@ uint32 DistanceMovedSinceValue::Calculate()
 
     for (auto tPos : posVal->ValueLog())
     {
-        uint32 timePassed = time(0) - tPos.second;
+        uint32 timePassed = BotGameTime() - tPos.second;
 
         if (timePassed > minTimePassed)
             hasEnoughData = true;
@@ -69,7 +70,7 @@ uint32 CombatHealthAgeValue::Calculate()
         return 60 * MINUTE;
     }
 
-    time_t now = time(0);
+    time_t now = BotGameTime();
     if (health != lastHealth)
     {
         lastHealth = health;

@@ -1,3 +1,4 @@
+#include "playerbot/BotGameTime.h"
 #include "PlayerbotMgr.h"
 #include "playerbot/playerbot.h"
 #include <stdarg.h>
@@ -128,7 +129,7 @@ PlayerbotAI::PlayerbotAI() : PlayerbotAIBase(), bot(NULL), aiObjectContext(NULL)
 
     for (int i = 0; i < MAX_ACTIVITY_TYPE; i++)
     {
-        allowActiveCheckTimer[i] = time(nullptr);
+        allowActiveCheckTimer[i] = BotGameTime();
         allowActive[i] = false;
     }
 }
@@ -145,7 +146,7 @@ PlayerbotAI::PlayerbotAI(Player* bot) :
 
     for (int i = 0; i < MAX_ACTIVITY_TYPE; i++)
     {
-        allowActiveCheckTimer[i] = time(nullptr);
+        allowActiveCheckTimer[i] = BotGameTime();
         allowActive[i] = false;
     }
 
@@ -1126,7 +1127,7 @@ void PlayerbotAI::OnCombatStarted()
     {
         // Reset the combat start timestamp, unless Reset() kept it because the bot never left combat
         if (!aiObjectContext->GetValue<time_t>("combat start time")->Get())
-            aiObjectContext->GetValue<time_t>("combat start time")->Set(time(0));
+            aiObjectContext->GetValue<time_t>("combat start time")->Set(BotGameTime());
 
         // Update stay position on location when combat starts
         if (HasStrategy("stay", BotState::BOT_STATE_COMBAT) && !HasStrategy("stay", BotState::BOT_STATE_NON_COMBAT))
@@ -1278,7 +1279,7 @@ void PlayerbotAI::HandleCommands()
     {
         ChatCommandHolder holder = chatCommands.front();
         time_t checkTime = holder.GetTime();
-        if (checkTime && time(0) < checkTime)
+        if (checkTime && BotGameTime() < checkTime)
         {
             delayed.push_back(holder);
             chatCommands.pop();
@@ -1453,7 +1454,7 @@ namespace
 
     bool MarkKillLogged(ObjectGuid guid)
     {
-        time_t now = time(nullptr);
+        time_t now = BotGameTime();
         std::scoped_lock lock(killLogMutex);
         for (auto it = killLogRegistry.begin(); it != killLogRegistry.end();)
         {
@@ -1495,8 +1496,8 @@ void PlayerbotAI::LogKillEvents()
         if (CountProgressKill(guid))
         {
             progressKills++;
-            killTimes.push_back(time(0));
-            while (!killTimes.empty() && time(0) - killTimes.front() > 15 * MINUTE)
+            killTimes.push_back(BotGameTime());
+            while (!killTimes.empty() && BotGameTime() - killTimes.front() > 15 * MINUTE)
                 killTimes.pop_front();
             while (killTimes.size() > 200)
                 killTimes.pop_front();
@@ -1532,7 +1533,7 @@ bool PlayerbotAI::IsStuckDroppedTarget(ObjectGuid guid) const
 
 bool PlayerbotAI::CountProgressKill(ObjectGuid guid)
 {
-    time_t now = time(0);
+    time_t now = BotGameTime();
 
     for (auto it = progressKillRegistry.begin(); it != progressKillRegistry.end();)
     {
@@ -1551,7 +1552,7 @@ bool PlayerbotAI::CountProgressKill(ObjectGuid guid)
 
 uint32 PlayerbotAI::GetKillCount(uint32 window) const
 {
-    time_t now = time(0);
+    time_t now = BotGameTime();
 
     uint32 count = 0;
     for (time_t killed : killTimes)
@@ -1572,12 +1573,12 @@ bool PlayerbotAI::IsStuckRearmed(const std::string& check) const
     if (it == stuckRearm.end())
         return false;
 
-    return time(0) - it->second < (time_t)sPlayerbotAIConfig.stuckRearmSec;
+    return BotGameTime() - it->second < (time_t)sPlayerbotAIConfig.stuckRearmSec;
 }
 
 void PlayerbotAI::MarkStuckRearmed(const std::string& check)
 {
-    stuckRearm[check] = time(0);
+    stuckRearm[check] = BotGameTime();
 }
 
 void PlayerbotAI::UpdateAIInternal(uint32 elapsed, bool minimal)
@@ -1605,7 +1606,7 @@ void PlayerbotAI::UpdateAIInternal(uint32 elapsed, bool minimal)
     {
         ChatQueuedReply holder = pendingReplies.front();
         time_t checkTime = holder.m_time;
-        if (checkTime && time(0) < checkTime)
+        if (checkTime && BotGameTime() < checkTime)
         {
             delayedResponses.push_back(holder);
             pendingReplies.pop();
@@ -1831,7 +1832,7 @@ void PlayerbotAI::Reset(bool full)
     if (bot->IsTaxiFlying())
         return;
 
-    if (!HasActivePlayerMaster() && currentEngine == engines[(uint8)BotState::BOT_STATE_COMBAT] && sServerFacade.IsInCombat(bot) && time(0) - AI_VALUE(time_t,"combat start time") > 5 * MINUTE)
+    if (!HasActivePlayerMaster() && currentEngine == engines[(uint8)BotState::BOT_STATE_COMBAT] && sServerFacade.IsInCombat(bot) && BotGameTime() - AI_VALUE(time_t,"combat start time") > 5 * MINUTE)
     {
         bot->CombatStop();
     }
@@ -2573,7 +2574,7 @@ void PlayerbotAI::SpellInterrupted(uint32 spellid)
     if (!spellid || lastSpell.id != spellid)
         return;
 
-    time_t now = time(0);
+    time_t now = BotGameTime();
     if (now <= lastSpell.time)
         return;
 
@@ -2721,9 +2722,9 @@ void PlayerbotAI::DoNextAction(bool min)
 
     Group *group = bot->GetGroup();
 
-    if (tickResetStrategiesPending && time(NULL) - lastTickResetStrategies >= 2)
+    if (tickResetStrategiesPending && BotGameTime() - lastTickResetStrategies >= 2)
     {
-        lastTickResetStrategies = time(NULL);
+        lastTickResetStrategies = BotGameTime();
         tickResetStrategiesPending = false;
         ResetStrategies();
     }
@@ -2733,9 +2734,9 @@ void PlayerbotAI::DoNextAction(bool min)
     {
         master = IsRealPlayer() ? bot : nullptr;
         SetMaster(master);
-        if (time(NULL) - lastTickResetStrategies >= 2)
+        if (BotGameTime() - lastTickResetStrategies >= 2)
         {
-            lastTickResetStrategies = time(NULL);
+            lastTickResetStrategies = BotGameTime();
             ResetStrategies();
         }
         else
@@ -2834,9 +2835,9 @@ void PlayerbotAI::DoNextAction(bool min)
         {
             master = newMaster;
             SetMaster(newMaster);
-            if (time(NULL) - lastTickResetStrategies >= 2)
+            if (BotGameTime() - lastTickResetStrategies >= 2)
             {
-                lastTickResetStrategies = time(NULL);
+                lastTickResetStrategies = BotGameTime();
                 ResetStrategies();
             }
             else
@@ -2861,15 +2862,15 @@ void PlayerbotAI::DoNextAction(bool min)
 
     // fix bots in BG not having proper strategies
 #ifdef MANGOSBOT_ZERO
-    if (bot->InBattleGround() && !HasStrategy("battleground", BotState::BOT_STATE_NON_COMBAT) && time(NULL) - lastTickResetStrategies >= 2)
+    if (bot->InBattleGround() && !HasStrategy("battleground", BotState::BOT_STATE_NON_COMBAT) && BotGameTime() - lastTickResetStrategies >= 2)
     {
-        lastTickResetStrategies = time(NULL);
+        lastTickResetStrategies = BotGameTime();
         ResetStrategies();
     }
 #else
-    if (((bot->InBattleGround() && (!bot->IsBeingTeleported() && !bot->InArena()) && !HasStrategy("battleground", BotState::BOT_STATE_NON_COMBAT)) || ((!bot->IsBeingTeleported()&&bot->InArena()) && !HasStrategy("arena", BotState::BOT_STATE_NON_COMBAT))) && time(NULL) - lastTickResetStrategies >= 2)
+    if (((bot->InBattleGround() && (!bot->IsBeingTeleported() && !bot->InArena()) && !HasStrategy("battleground", BotState::BOT_STATE_NON_COMBAT)) || ((!bot->IsBeingTeleported()&&bot->InArena()) && !HasStrategy("arena", BotState::BOT_STATE_NON_COMBAT))) && BotGameTime() - lastTickResetStrategies >= 2)
     {
-        lastTickResetStrategies = time(NULL);
+        lastTickResetStrategies = BotGameTime();
         ResetStrategies();
     }
 #endif
@@ -5285,7 +5286,7 @@ bool PlayerbotAI::CastSpell(std::string name, Unit* target, Item* itemTarget, bo
     bool result = CastSpell(aiObjectContext->GetValue<uint32>("spell id", name)->Get(), target, itemTarget, waitForSpell, outSpellDuration);
     if (result)
     {
-        aiObjectContext->GetValue<time_t>("last spell cast time", name)->Set(time(0));
+        aiObjectContext->GetValue<time_t>("last spell cast time", name)->Set(BotGameTime());
     }
 
     return result;
@@ -5531,7 +5532,7 @@ bool PlayerbotAI::CastSpell(uint32 spellId, Unit* target, Item* itemTarget, bool
     }
 
     if (spell->GetCastTime() || (IsChanneledSpell(pSpellInfo) && GetSpellDuration(pSpellInfo) > 0))
-        aiObjectContext->GetValue<LastSpellCast&>("last spell cast")->Get().Set(spellId, target->GetObjectGuid(), time(0));
+        aiObjectContext->GetValue<LastSpellCast&>("last spell cast")->Get().Set(spellId, target->GetObjectGuid(), BotGameTime());
 
     aiObjectContext->GetValue<ai::PositionMap&>("position")->Get()["random"].Reset();
 
@@ -5681,7 +5682,7 @@ bool PlayerbotAI::CastSpell(uint32 spellId, GameObject* goTarget, Item* itemTarg
     }
 
     if (spell->GetCastTime() || (IsChanneledSpell(pSpellInfo) && GetSpellDuration(pSpellInfo) > 0))
-        aiObjectContext->GetValue<LastSpellCast&>("last spell cast")->Get().Set(spellId, goTarget->GetObjectGuid(), time(0));
+        aiObjectContext->GetValue<LastSpellCast&>("last spell cast")->Get().Set(spellId, goTarget->GetObjectGuid(), BotGameTime());
 
     aiObjectContext->GetValue<ai::PositionMap&>("position")->Get()["random"].Reset();
 
@@ -5831,7 +5832,7 @@ bool PlayerbotAI::CastSpell(uint32 spellId, float x, float y, float z, Item* ite
         *outSpellDuration = GetSpellCastDuration(spell);
     }
 
-    aiObjectContext->GetValue<LastSpellCast&>("last spell cast")->Get().Set(spellId, bot->GetObjectGuid(), time(0));
+    aiObjectContext->GetValue<LastSpellCast&>("last spell cast")->Get().Set(spellId, bot->GetObjectGuid(), BotGameTime());
     aiObjectContext->GetValue<ai::PositionMap&>("position")->Get()["random"].Reset();
 
     if (oldSel)
@@ -6979,14 +6980,14 @@ bool PlayerbotAI::AllowActive(ActivityType activityType)
 bool PlayerbotAI::AllowActivity(ActivityType activityType, bool checkNow)
 {
     if (!allowActiveCheckTimer[activityType])
-        allowActiveCheckTimer[activityType] = time(NULL);
+        allowActiveCheckTimer[activityType] = BotGameTime();
 
-    if (!checkNow && time(NULL) < (allowActiveCheckTimer[activityType] + 5))
+    if (!checkNow && BotGameTime() < (allowActiveCheckTimer[activityType] + 5))
         return allowActive[activityType];
 
     bool allowed = AllowActive(activityType);
     allowActive[activityType] = allowed;
-    allowActiveCheckTimer[activityType] = time(NULL);
+    allowActiveCheckTimer[activityType] = BotGameTime();
     return allowed;
 }
 

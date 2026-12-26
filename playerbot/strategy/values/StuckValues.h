@@ -1,4 +1,5 @@
 #pragma once
+#include "playerbot/BotGameTime.h"
 #include "playerbot/strategy/Value.h"
 
 
@@ -27,6 +28,6 @@ namespace ai
 
     private:
         std::string lastHealth;
-        time_t lastChange = time(0);
+        time_t lastChange = BotGameTime();
     };
 }

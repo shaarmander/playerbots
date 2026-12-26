@@ -1,4 +1,5 @@
 #pragma once
+#include "playerbot/BotGameTime.h"
 #include "Action.h"
 #include "Event.h"
 #include "playerbot/PlayerbotAIAware.h"
@@ -58,7 +59,7 @@ namespace ai
     public:
         virtual T Get() override
         {
-            time_t now = time(0);
+            time_t now = BotGameTime();
             if (!lastCheckTime || (checkInterval < 2 && (now - lastCheckTime > 0.1)) || now - lastCheckTime >= checkInterval / 2)
             {
                 lastCheckTime = now;
@@ -78,7 +79,7 @@ namespace ai
         virtual void Update() { }
         virtual void Reset() override { lastCheckTime = 0; }
         virtual bool Expired() override { return Expired(checkInterval / 2); }
-        virtual bool Expired(uint32 interval) override { return time(0) - lastCheckTime >= interval; }
+        virtual bool Expired(uint32 interval) override { return BotGameTime() - lastCheckTime >= interval; }
     protected:
         virtual T Calculate() = 0;
 
@@ -95,7 +96,7 @@ namespace ai
 
         virtual T Get() override
         {
-            time_t now = time(0);
+            time_t now = BotGameTime();
             if (!this->lastCheckTime)
             {
                 this->lastCheckTime = now;
@@ -112,20 +113,20 @@ namespace ai
     public:
         MemoryCalculatedValue(PlayerbotAI* ai, std::string name = "value", int checkInterval = 1) : CalculatedValue<T>(ai, name, checkInterval) { lastChangeTime = 0; }
         virtual bool EqualToLast(T value) = 0;
-        virtual bool CanCheckChange() { return !lastChangeTime || (time(0) - lastChangeTime > minChangeInterval && !EqualToLast(this->value)); }
-        virtual bool UpdateChange() { if (!CanCheckChange()) return false; lastChangeTime = time(0); lastValue = this->value; return true; }
+        virtual bool CanCheckChange() { return !lastChangeTime || (BotGameTime() - lastChangeTime > minChangeInterval && !EqualToLast(this->value)); }
+        virtual bool UpdateChange() { if (!CanCheckChange()) return false; lastChangeTime = BotGameTime(); lastValue = this->value; return true; }
 
         virtual void Set(T value) override { CalculatedValue<T>::Set(value); UpdateChange(); }
         virtual T Get() override { this->value = CalculatedValue<T>::Get(); UpdateChange(); return this->value; }
 
         time_t LastChangeOn() { Get(); return lastChangeTime; }
-        uint32 LastChangeDelay() override { return time(0) - LastChangeOn(); }
+        uint32 LastChangeDelay() override { return BotGameTime() - LastChangeOn(); }
         T GetLastValue() { return lastValue; }
         time_t GetLastTime() { return lastChangeTime; }
 
-        virtual T GetDelta() { T lVal = lastValue; time_t lTime = lastChangeTime; if (lastChangeTime == time(0)) return Get() - Get(); return (Get() - lVal) / float(time(0) - lTime); }
+        virtual T GetDelta() { T lVal = lastValue; time_t lTime = lastChangeTime; if (lastChangeTime == BotGameTime()) return Get() - Get(); return (Get() - lVal) / float(BotGameTime() - lTime); }
 
-        virtual void Reset() override { CalculatedValue<T>::Reset(); lastChangeTime = time(0); }
+        virtual void Reset() override { CalculatedValue<T>::Reset(); lastChangeTime = BotGameTime(); }
         virtual bool Protected() override { return true; }
     protected:
         T lastValue;
@@ -137,7 +138,7 @@ namespace ai
     {
     public:
         LogCalculatedValue(PlayerbotAI* ai, std::string name = "value", int checkInterval = 1) : MemoryCalculatedValue<T>(ai, name, checkInterval) {};
-        virtual bool UpdateChange() override { if (MemoryCalculatedValue<T>::UpdateChange()) return false; valueLog.push_back(std::make_pair(this->value, time(0))); if (valueLog.size() > logLength) valueLog.pop_front(); return true; }
+        virtual bool UpdateChange() override { if (MemoryCalculatedValue<T>::UpdateChange()) return false; valueLog.push_back(std::make_pair(this->value, BotGameTime())); if (valueLog.size() > logLength) valueLog.pop_front(); return true; }
 
         virtual T Get() override { return MemoryCalculatedValue<T>::Get(); }
 
@@ -147,7 +148,7 @@ namespace ai
         T GetValueOn(time_t t) { return GetLogOn(t)->first; }
         T GetTimeOn(time_t t) { return GetTimeOn(t)->second; }
 
-        virtual T GetDelta(uint32 window) { std::pair<T, time_t> log = GetLogOn(time(0) - window); if (log.second == time(0)) return Get() - Get(); return (Get() - log.first) / float(time(0) - log.second); }
+        virtual T GetDelta(uint32 window) { std::pair<T, time_t> log = GetLogOn(BotGameTime() - window); if (log.second == BotGameTime()) return Get() - Get(); return (Get() - log.first) / float(BotGameTime() - log.second); }
 
         virtual void Reset() override { MemoryCalculatedValue<T>::Reset(); valueLog.clear(); }
     protected:
@@ -221,7 +222,7 @@ namespace ai
     class UnitCalculatedValue : public CalculatedValue<ObjectGuid>
     {
     public:
-        UnitCalculatedValue(PlayerbotAI* ai, std::string name = "value", int checkInterval = 1) : CalculatedValue<ObjectGuid>(ai, name, checkInterval) { this->lastCheckTime = time(0) - checkInterval / 2; }
+        UnitCalculatedValue(PlayerbotAI* ai, std::string name = "value", int checkInterval = 1) : CalculatedValue<ObjectGuid>(ai, name, checkInterval) { this->lastCheckTime = BotGameTime() - checkInterval / 2; }
 
         virtual std::string Format() override;
     };
@@ -230,7 +231,7 @@ namespace ai
     {
     public:
         CDPairCalculatedValue(PlayerbotAI* ai, std::string name = "value", int checkInterval = 1) :
-            CalculatedValue<CreatureDataPair const*>(ai, name, checkInterval) { this->lastCheckTime = time(0) - checkInterval / 2; }
+            CalculatedValue<CreatureDataPair const*>(ai, name, checkInterval) { this->lastCheckTime = BotGameTime() - checkInterval / 2; }
 
         virtual std::string Format() override
         {
@@ -247,7 +248,7 @@ namespace ai
     {
     public:
         CDPairListCalculatedValue(PlayerbotAI* ai, std::string name = "value", int checkInterval = 1) :
-            CalculatedValue<std::list<CreatureDataPair const*>>(ai, name, checkInterval) { this->lastCheckTime = time(0) - checkInterval / 2; }
+            CalculatedValue<std::list<CreatureDataPair const*>>(ai, name, checkInterval) { this->lastCheckTime = BotGameTime() - checkInterval / 2; }
 
         virtual std::string Format() override
         {
@@ -267,7 +268,7 @@ namespace ai
     {
     public:
         ObjectGuidCalculatedValue(PlayerbotAI* ai, std::string name = "value", int checkInterval = 1) :
-            CalculatedValue<ObjectGuid>(ai, name, checkInterval) { this->lastCheckTime = time(0) - checkInterval / 2; }
+            CalculatedValue<ObjectGuid>(ai, name, checkInterval) { this->lastCheckTime = BotGameTime() - checkInterval / 2; }
 
         virtual std::string Format() override;
     };
@@ -276,7 +277,7 @@ namespace ai
     {
     public:
         ObjectGuidListCalculatedValue(PlayerbotAI* ai, std::string name = "value", int checkInterval = 1) :
-            CalculatedValue<std::list<ObjectGuid> >(ai, name, checkInterval) { this->lastCheckTime = time(0) - checkInterval / 2; }
+            CalculatedValue<std::list<ObjectGuid> >(ai, name, checkInterval) { this->lastCheckTime = BotGameTime() - checkInterval / 2; }
 
         virtual std::string Format() override;
     };
@@ -285,7 +286,7 @@ namespace ai
     {
     public:
         GuidPositionCalculatedValue(PlayerbotAI* ai, std::string name = "value", int checkInterval = 1) :
-            CalculatedValue<GuidPosition>(ai, name, checkInterval) { this->lastCheckTime = time(0) - checkInterval / 2; }
+            CalculatedValue<GuidPosition>(ai, name, checkInterval) { this->lastCheckTime = BotGameTime() - checkInterval / 2; }
 
         virtual std::string Format() override;
     };
@@ -294,7 +295,7 @@ namespace ai
     {
     public:
         GuidPositionListCalculatedValue(PlayerbotAI* ai, std::string name = "value", int checkInterval = 1) :
-            CalculatedValue<std::list<GuidPosition> >(ai, name, checkInterval) { this->lastCheckTime = time(0) - checkInterval / 2; }
+            CalculatedValue<std::list<GuidPosition> >(ai, name, checkInterval) { this->lastCheckTime = BotGameTime() - checkInterval / 2; }
 
         virtual std::string Format() override;
     };

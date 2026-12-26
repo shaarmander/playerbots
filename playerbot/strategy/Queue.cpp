@@ -1,4 +1,5 @@
 
+#include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include "Queue.h"
 #include "playerbot/PlayerbotAIConfig.h"
@@ -61,7 +62,7 @@ void Queue::RemoveExpired()
     if (!expireTime || actions.empty())
         return;
 
-    time_t const now = time(nullptr);
+    time_t const now = BotGameTime();
     auto const expired = std::remove_if(actions.begin(), actions.end(), [now, expireTime](const auto& basket)
     {
         if (!basket->isExpired(now, expireTime / 1000))

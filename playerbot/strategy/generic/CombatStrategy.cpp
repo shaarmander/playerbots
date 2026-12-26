@@ -1,4 +1,5 @@
 
+#include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include "CombatStrategy.h"
 #include "playerbot/ServerFacade.h"
@@ -159,7 +160,7 @@ bool WaitForAttackStrategy::ShouldWait(PlayerbotAI* ai)
                 if (combatStartTime > 0)
                 {
                     // Check the amount of time elapsed from the combat start
-                    const time_t elapsedTime = time(0) - combatStartTime;
+                    const time_t elapsedTime = BotGameTime() - combatStartTime;
                     return elapsedTime < GetWaitTime(ai);
                 }
             }

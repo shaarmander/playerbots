@@ -1,4 +1,5 @@
 
+#include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include <stdarg.h>
 #include <iomanip>
@@ -954,7 +955,7 @@ void Engine::TrackLoop(Action* action)
     if (!action->IsMovement() || action->getName() != lastLoopAction || !pos.isFinite())
     {
         lastLoopAction = action->getName();
-        lastLoopStart = time(0);
+        lastLoopStart = BotGameTime();
         lastLoopMap = pos.mapid;
         lastLoopX = pos.coord_x;
         lastLoopY = pos.coord_y;
@@ -981,7 +982,7 @@ void Engine::TrackLoop(Action* action)
 
     if (hasLife)
     {
-        lastLoopStart = time(0);
+        lastLoopStart = BotGameTime();
         lastLoopMap = pos.mapid;
         lastLoopX = pos.coord_x;
         lastLoopY = pos.coord_y;
@@ -997,9 +998,9 @@ void Engine::TrackLoop(Action* action)
     lastLoopTarget = currentTargetGuid;
     lastLoopTargetHealth = currentTargetHealth;
 
-    int age = int(time(0) - lastLoopStart);
+    int age = int(BotGameTime() - lastLoopStart);
     SET_AI_VALUE(int, "movement loop age", age);
 
     if (age >= int(sPlayerbotAIConfig.motionlessGiveUpSec))
-        lastLoopStart = time(0);
+        lastLoopStart = BotGameTime();
 }

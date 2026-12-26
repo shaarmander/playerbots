@@ -1,4 +1,5 @@
 
+#include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include "playerbot/strategy/Action.h"
 #include "playerbot/strategy/generic/PullStrategy.h"
@@ -22,7 +23,7 @@ bool PullEndTrigger::IsActive()
         if (target)
         {
             // Check if the pull is taking too long
-            const time_t secondsSincePullStarted = time(0) - strategy->GetPullStartTime();
+            const time_t secondsSincePullStarted = BotGameTime() - strategy->GetPullStartTime();
             if (secondsSincePullStarted >= strategy->GetMaxPullTime())
             {
                 return true;

@@ -1,4 +1,5 @@
 
+#include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include "HazardsValue.h"
 #include "playerbot/strategy/AiObjectContext.h"
@@ -19,7 +20,7 @@ Hazard::Hazard()
 
 Hazard::Hazard(const WorldPosition& inPosition, uint64 inExpiration, float inRadius)
 : position(inPosition)
-, expirationTime(time(0) + inExpiration)
+, expirationTime(BotGameTime() + inExpiration)
 , guid(ObjectGuid())
 , radius(inRadius)
 , hazardNavmeshArea(14)
@@ -30,7 +31,7 @@ Hazard::Hazard(const WorldPosition& inPosition, uint64 inExpiration, float inRad
 
 Hazard::Hazard(const ObjectGuid& inGuid, uint64 inExpiration, float inRadius)
 : position(WorldPosition())
-, expirationTime(time(0) + inExpiration)
+, expirationTime(BotGameTime() + inExpiration)
 , guid(inGuid)
 , radius(inRadius)
 , hazardNavmeshArea(14)
@@ -77,7 +78,7 @@ bool Hazard::GetPosition(PlayerbotAI* ai, WorldPosition& outPosition)
 
 bool Hazard::IsExpired() const
 {
-    return time(0) > expirationTime;
+    return BotGameTime() > expirationTime;
 }
 
 bool Hazard::IsValid(PlayerbotAI* ai) const

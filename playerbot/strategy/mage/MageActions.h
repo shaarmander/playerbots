@@ -1,5 +1,6 @@
 #pragma once
 
+#include "playerbot/BotGameTime.h"
 #include "playerbot/ServerFacade.h"
 #include "playerbot/strategy/actions/GenericActions.h"
 #include "playerbot/strategy/actions/UseItemAction.h"
@@ -83,7 +84,7 @@ namespace ai
 	public:
 		CastBlizzardAction(PlayerbotAI* ai) : CastSpellAction(ai, "blizzard") {}
         virtual ActionThreatType getThreatType() { return ActionThreatType::ACTION_THREAT_AOE; }
-        virtual bool isUseful() override { return CastSpellAction::isUseful() && ai->GetCombatStartTime() && (time(0) - ai->GetCombatStartTime()) > 10; }
+        virtual bool isUseful() override { return CastSpellAction::isUseful() && ai->GetCombatStartTime() && (BotGameTime() - ai->GetCombatStartTime()) > 10; }
 	};
 
 	class CastArcaneIntellectAction : public CastBuffSpellAction

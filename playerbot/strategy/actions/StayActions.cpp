@@ -1,4 +1,5 @@
 
+#include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include "StayActions.h"
 
@@ -27,7 +28,7 @@ bool StayActionBase::Stay(Player* requester)
 
     uint32 sitDelay = sPlayerbotAIConfig.sitDelay / 1000;
     time_t stayTime = AI_VALUE(time_t, "stay time");
-    time_t now = time(0);
+    time_t now = BotGameTime();
     if (!stayTime)
     {
         stayTime = now - urand(0, sitDelay / 2);

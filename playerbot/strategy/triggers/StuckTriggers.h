@@ -1,4 +1,5 @@
 #pragma once
+#include "playerbot/BotGameTime.h"
 #include "playerbot/strategy/Trigger.h"
 #include "playerbot/ServerFacade.h"
 #include "playerbot/PlayerbotAIConfig.h"
@@ -198,9 +199,9 @@ namespace ai
                 return true;
             }
 
-            if (bot->duel && bot->duel->startTime - time(0) > 15 * MINUTE)
+            if (bot->duel && bot->duel->startTime - BotGameTime() > 15 * MINUTE)
             {
-                ai->TellDebug(ai->GetMaster(), "Stuck: In Duel for " + std::to_string(bot->duel->startTime - time(0)) + " seconds.", "debug stuck");
+                ai->TellDebug(ai->GetMaster(), "Stuck: In Duel for " + std::to_string(bot->duel->startTime - BotGameTime()) + " seconds.", "debug stuck");
 
                 return true;
             }
@@ -219,7 +220,7 @@ namespace ai
             if (ai->GetState() != BotState::BOT_STATE_COMBAT)
             {
                 lastSignature.clear();
-                lastChange = time(0);
+                lastChange = BotGameTime();
                 return false;
             }
 
@@ -235,7 +236,7 @@ namespace ai
             if (sServerFacade.isMoving(bot))
             {
                 lastSignature.clear();
-                lastChange = time(0);
+                lastChange = BotGameTime();
                 return false;
             }
 
@@ -243,7 +244,7 @@ namespace ai
             if (attackers.empty())
             {
                 lastSignature.clear();
-                lastChange = time(0);
+                lastChange = BotGameTime();
                 return false;
             }
 
@@ -265,11 +266,11 @@ namespace ai
             if (!counted)
             {
                 lastSignature.clear();
-                lastChange = time(0);
+                lastChange = BotGameTime();
                 return false;
             }
 
-            time_t now = time(0);
+            time_t now = BotGameTime();
             std::string sig = std::to_string(signature);
             if (sig != lastSignature)
             {
@@ -283,7 +284,7 @@ namespace ai
 
     private:
         std::string lastSignature;
-        time_t lastChange = time(0);
+        time_t lastChange = BotGameTime();
     };
 
     class MovementLoopStuckTrigger : public Trigger
@@ -340,9 +341,9 @@ namespace ai
                 return true;
             }
 
-            if (bot->duel && bot->duel->startTime - time(0) > 15 * MINUTE)
+            if (bot->duel && bot->duel->startTime - BotGameTime() > 15 * MINUTE)
             {
-                ai->TellDebug(ai->GetMaster(), "Stuck: In Duel for " + std::to_string(bot->duel->startTime - time(0)) + " seconds.", "debug stuck");
+                ai->TellDebug(ai->GetMaster(), "Stuck: In Duel for " + std::to_string(bot->duel->startTime - BotGameTime()) + " seconds.", "debug stuck");
 
                 return true;
             }

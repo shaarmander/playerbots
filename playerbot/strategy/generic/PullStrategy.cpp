@@ -1,4 +1,5 @@
 
+#include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include "playerbot/strategy/PassiveMultiplier.h"
 #include "PullStrategy.h"
@@ -227,7 +228,7 @@ void PullStrategy::RequestPull(Unit* target, bool resetTime)
     pendingToStart = true;
     if(resetTime)
     {
-        pullStartTime = time(0);
+        pullStartTime = BotGameTime();
     }
 }
 

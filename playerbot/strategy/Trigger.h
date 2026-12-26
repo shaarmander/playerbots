@@ -1,4 +1,5 @@
 #pragma once
+#include "playerbot/BotGameTime.h"
 #include "Event.h"
 #include "Value.h"
 #include "AiObject.h"
@@ -19,7 +20,7 @@ namespace ai
         Trigger(PlayerbotAI* ai, std::string name = "trigger", int checkInterval = 1) : AiNamedObject(ai, name) {
             this->triggered = false;
 			this->checkInterval = checkInterval;
-            this->lastCheckTime = time(0) - rand() % checkInterval;
+            this->lastCheckTime = BotGameTime() - rand() % checkInterval;
 		}
         virtual ~Trigger() {}
 
@@ -49,7 +50,7 @@ namespace ai
 		bool needCheck() {
 		    if (checkInterval < 2) return true;
 
-		    time_t now = time(0);
+            time_t now = BotGameTime();
 			if (!lastCheckTime || now - lastCheckTime >= checkInterval) {
 			    lastCheckTime = now;
 				return true;

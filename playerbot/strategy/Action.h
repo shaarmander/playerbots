@@ -1,4 +1,5 @@
 #pragma once
+#include "playerbot/BotGameTime.h"
 #include "Event.h"
 #include "Value.h"
 #include "AiObject.h"
@@ -158,7 +159,7 @@ namespace ai
 	public:
         ActionBasket(std::unique_ptr<ActionNode> action, float relevance, bool skipPrerequisites, const Event& event) :
           action(std::move(action)), relevance(relevance), skipPrerequisites(skipPrerequisites), event(event) {
-            created = time(0);
+            created = BotGameTime();
         }
 
 	public:

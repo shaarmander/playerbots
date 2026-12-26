@@ -1,4 +1,5 @@
 #pragma once
+#include "playerbot/BotGameTime.h"
 #include "playerbot/strategy/Trigger.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/ServerFacade.h"
@@ -508,7 +509,7 @@ namespace ai
         RandomTrigger(PlayerbotAI* ai, std::string name, int probability = 7) : Trigger(ai, name)
         {
             this->probability = probability;
-            lastCheck = time(0);         
+            lastCheck = BotGameTime();
         }
 
         virtual bool IsActive() override;
@@ -682,9 +683,9 @@ namespace ai
 
         virtual bool IsActive() override
         {
-            if (time(0) != lastCheck)
+            if (BotGameTime() != lastCheck)
             {
-                lastCheck = time(0);
+                lastCheck = BotGameTime();
                 return true;
             }
             return false;
@@ -1303,7 +1304,7 @@ public:
     {
         if (localItemID == 0 && localBuffID == 0)
         {
-            time_t now = time(0);
+            time_t now = BotGameTime();
             if (now - lastPotionTime >= 120)
             {
                 lastPotionTime = now;

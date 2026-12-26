@@ -1,4 +1,5 @@
 
+#include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include "Formations.h"
 
@@ -193,7 +194,7 @@ namespace ai
             float range = ai->GetRange("follow");
 			float angle = GetFollowAngle();
 
-            time_t now = time(0);
+            time_t now = BotGameTime();
             if (!lastChangeTime || now - lastChangeTime >= 3) 
             {
                 lastChangeTime = now;

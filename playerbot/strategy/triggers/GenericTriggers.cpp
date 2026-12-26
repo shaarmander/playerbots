@@ -1,4 +1,5 @@
 
+#include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include "GenericTriggers.h"
 #include "playerbot/LootObjectStack.h"
@@ -217,7 +218,7 @@ bool NoTargetTrigger::IsActive()
 		(bot->IsStopped() || AI_VALUE2(uint32, "time since last change", "current position") > 60) &&
 		!WaitForAttackStrategy::ShouldWait(ai) &&
 		!(PullStrategy::Get(ai) && PullStrategy::Get(ai)->HasPullStarted() &&
-			time(0) - PullStrategy::Get(ai)->GetPullStartTime() < PullStrategy::GetMaxPullTime()) &&
+            BotGameTime() - PullStrategy::Get(ai)->GetPullStartTime() < PullStrategy::GetMaxPullTime()) &&
 		!bot->GetLootGuid() && !AI_VALUE(bool, "has available loot"))
 		return true;
 
@@ -238,7 +239,7 @@ bool HighThreatTrigger::IsActive()
         //Watch delta.
         uint32 lastTime = MEM_AI_VALUE(float, "my threat::current target")->GetLastTime();
 
-        if (lastTime < time(0))
+        if (lastTime < BotGameTime())
         {
             float deltaThreat = LOG_AI_VALUE(float, "my threat::current target")->GetDelta(5.0f);
             float currentThreat = AI_VALUE2(float, "my threat", "current target");
@@ -347,10 +348,10 @@ bool SpellNoCooldownTrigger::IsActive()
 
 bool RandomTrigger::IsActive()
 {
-    if (time(0) - lastCheck < sPlayerbotAIConfig.repeatDelay / 1000)
+    if (BotGameTime() - lastCheck < sPlayerbotAIConfig.repeatDelay / 1000)
         return false;
 
-    lastCheck = time(0);
+    lastCheck = BotGameTime();
     int k = (int)(probability / sPlayerbotAIConfig.randomChangeMultiplier);
     if (k < 1) k = 1;
     return (rand() % k) == 0;
@@ -802,7 +803,7 @@ Value<ObjectGuid>* SnareTargetTrigger::GetTargetValue()
 bool StayTimeTrigger::IsActive()
 {
     time_t stayTime = AI_VALUE(time_t, "stay time");
-    time_t now = time(0);
+    time_t now = BotGameTime();
     return delay && stayTime && now > stayTime + 2 * delay / 1000;
 }
 
