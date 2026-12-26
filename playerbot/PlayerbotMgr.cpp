@@ -2704,7 +2704,9 @@ void PlayerbotHolder::DepositTestResult(const std::string& testName, const std::
         if (pt.testName == testName && !pt.completed)
         {
             pt.pending = false;
-            if (result == "ABORT") //Failed this time but might work next time.
+            // The live observer stays with the original raid after its leader dies.
+            // Retrying Onyxia would launch another group in an unobserved instance.
+            if (result == "ABORT" && testName != "onyxia40")
             {
                 pt.result = result;
                 if (++pt.retry < 3)

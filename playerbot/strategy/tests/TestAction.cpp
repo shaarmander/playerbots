@@ -275,7 +275,7 @@ bool TestAction::Execute(Event& event)
     TestResult commandResult = ExecuteCommand(ctx.script[ctx.pc], message);
 
     // Log command execution for scenario, quest and lab tests
-    if (ctx.testName.find("scenario_") == 0 || ctx.testName.find("quest_") == 0 || ctx.testName.find("lab_") == 0 || ctx.testName.find("lab_micro") == 0)
+    if (ctx.testName == "onyxia40" || ctx.testName == "geddon40" || ctx.testName.find("scenario_") == 0 || ctx.testName.find("quest_") == 0 || ctx.testName.find("lab_") == 0 || ctx.testName.find("lab_micro") == 0)
     {
         std::string result = (commandResult == TestResult::PASS ? "PASS" :
                 commandResult == TestResult::FAIL               ? "FAIL" :

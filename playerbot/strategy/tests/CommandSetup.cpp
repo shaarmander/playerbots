@@ -416,6 +416,8 @@ TestResult CommandSetupTeleportGroup::Execute(const std::string& params, Player*
     uint32 mapId = bot->GetMapId();
     float orient = bot->GetOrientation();
 
+    // Clear the staging flag before any raid member can engage the native boss.
+    if ((ctx.testName == "onyxia40" || ctx.testName == "geddon40") && bot->IsGameMaster()) bot->SetGameMaster(false);
     uint32 count = 0;
     std::string states;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
@@ -529,6 +531,11 @@ TestResult CommandSetupPull::Execute(const std::string& params, Player* bot,
         }
     }
 
+    bool const nativeEncounter = ctx.testName == "onyxia40" || ctx.testName == "geddon40";
+    if (nativeEncounter && !target) {
+        message = "Native encounter boss missing";
+        return TestResult::IMPOSSIBLE;
+    }
     // Third: spawn the creature if it doesn't exist in the instance
     if (!target)
     {
@@ -564,7 +571,10 @@ TestResult CommandSetupPull::Execute(const std::string& params, Player* bot,
     if (target->AI())
         target->AI()->AttackStart(bot);
     // Disable leashing so the boss doesn't evade
-    target->GetCombatManager().SetLeashingDisable(true);
+    if (nativeEncounter)
+        ctx.focusMobPassive = true;
+    else
+        target->GetCombatManager().SetLeashingDisable(true);
     ctx.focusMobEntry = entryId;
     ctx.focusMobGuid = target->GetObjectGuid();
 

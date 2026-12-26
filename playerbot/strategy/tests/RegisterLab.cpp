@@ -495,6 +495,26 @@ void TestRegistry::RegisterTankTargetTests()
 
 void TestRegistry::RegisterGeddonTests()
 {
+
+    RegisterNamedLocation("geddon_approach", GuidPosition(ObjectGuid(), WorldPosition(409, 739.986f, -953.215f, -185.755f)));
+    RegisterTest("geddon40", {
+        "require bot is level=60 class=warrior gear=best",
+        "monitor mob 12056 is dead => pass \"Baron Geddon killed\"",
+        "monitor party wiped => fail \"Raid wiped\"",
+        "monitor time > 720 => fail \"Timed out\"",
+        "monitor not on map 409 => abort \"Lost the raid instance\"",
+        "mgroup size=40 gear=best",
+        "gm on",
+        "wait group 40 240",
+        "teleport geddon_approach",
+        "wait 2",
+        "clear except=12056 radius=180",
+        "teleport group expect=40",
+        ".bot r @tank co + mark rti",
+        "gm off",
+        "pull 12056",
+        "observe"
+    });
     RegisterNamedLocation("lab_mc_geddon_spot",
         GuidPosition(ObjectGuid(), WorldPosition(409, 747.55f, -981.68f, -178.40f)));
     RegisterNamedLocation("lab_mc_geddon_far",
