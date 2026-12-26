@@ -2256,6 +2256,7 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
 
     uint32 maxTries = 100*groupSize;
 
+    uint32 creationFailures = 0;
     uint32 botsCreated = 0;
     uint32 continue_role = 0, continue_race = 0, continue_class = 0;
     std::map<uint8, uint32> classesCreated;
@@ -2307,15 +2308,20 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
         bool created = !result.empty() && result.front().find("Bot created:") == 0;
         messages.splice(messages.end(), result);
 
-        if (created)
+        // A failed creation leaves the class and role slots available. Bound
+        // retries separately from the inexpensive random class selection loop.
+        if (!created)
         {
-            classesCreated[cls]++;
-            botsCreated++;
-            currentGroupSize++;
+            if (++creationFailures >= 5)
+                break;
+            continue;
         }
-    
-        allowedClassNr[0][role]--; 
-        
+
+        creationFailures = 0;
+        classesCreated[cls]++;
+        botsCreated++;
+        currentGroupSize++;
+        allowedClassNr[0][role]--;
         if (allowedClassNr[cls].find(role) != allowedClassNr[cls].end())
             allowedClassNr[cls][role]--;
     }
