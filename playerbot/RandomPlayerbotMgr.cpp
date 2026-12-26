@@ -283,8 +283,8 @@ RandomPlayerbotMgr::RandomPlayerbotMgr()
 {
     if (sPlayerbotAIConfig.enabled && sPlayerbotAIConfig.randomBotAutologin)
     {
-        sPlayerbotCommandServer.Start();
-        PrepareTeleportCache();
+        // Local encounter bench has no command server.
+        // No random roaming on this dedicated encounter realm.
 
         for (int i = BG_BRACKET_ID_FIRST; i < MAX_BATTLEGROUND_BRACKETS; ++i)
         {

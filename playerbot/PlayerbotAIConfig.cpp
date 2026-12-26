@@ -105,7 +105,19 @@ bool PlayerbotAIConfig::Initialize()
         return false;
     }
 
-    ConfigAccess* configA = reinterpret_cast<ConfigAccess*>(&config);
+    // Read option names without relying on the private layout of core Config.
+    auto optionKeys = [&](std::string const& prefix) {
+        std::vector<std::string> keys;
+        std::ifstream in(config.GetFilename());
+        for (std::string line; std::getline(in, line); ) {
+            auto sep = line.find('=');
+            if (sep == std::string::npos) continue;
+            auto key = boost::algorithm::trim_copy(line.substr(0, sep));
+            if (boost::algorithm::istarts_with(key, prefix))
+                keys.push_back(boost::algorithm::to_lower_copy(key));
+        }
+        return keys;
+    };
 
     BarGoLink::SetOutputState(config.GetBoolDefault("AiPlayerbot.ShowProgressBars", false));
     globalCoolDown = (uint32) config.GetIntDefault("AiPlayerbot.GlobalCooldown", 500);
@@ -303,7 +315,7 @@ bool PlayerbotAIConfig::Initialize()
     
     LoadListString<std::vector<std::string> >(config.GetStringDefault("AiPlayerbot.DefaultLoginCriteria", "maxbots,spareroom,offline"), defaultLoginCriteria);
 
-    std::vector<std::string> criteriaValues = configA->GetValues("AiPlayerbot.LoginCriteria");
+    std::vector<std::string> criteriaValues = optionKeys("AiPlayerbot.LoginCriteria");
     std::sort(criteriaValues.begin(), criteriaValues.end());
     loginCriteria.clear();
     for (auto& value : criteriaValues)
@@ -327,7 +339,7 @@ bool PlayerbotAIConfig::Initialize()
     startupRunTests.clear();
     startupRunTestsPending = false;
 
-    std::vector<std::string> runTestValues = configA->GetValues("AiPlayerbot.RunTest");
+    std::vector<std::string> runTestValues = optionKeys("AiPlayerbot.RunTest");
     std::sort(runTestValues.begin(), runTestValues.end(), [](const std::string& left, const std::string& right)
     {
         auto readRunTestIndex = [](const std::string& key, uint32& index) -> bool
@@ -520,7 +532,7 @@ bool PlayerbotAIConfig::Initialize()
     worldBuffs.clear();
 
     //Get all config values starting with AiPlayerbot.WorldBuff
-    std::vector<std::string> values = configA->GetValues("AiPlayerbot.WorldBuff");
+    std::vector<std::string> values = optionKeys("AiPlayerbot.WorldBuff");
 
     if (values.size())
     {
@@ -848,7 +860,7 @@ bool PlayerbotAIConfig::Initialize()
 
     loadFreeAltBotAccounts();
 
-    targetPosRecalcDistance = config.GetFloatDefault("AiPlayerbot.TargetPosRecalcDistance", 0.1f),
+    targetPosRecalcDistance = config.GetFloatDefault("AiPlayerbot.TargetPosRecalcDistance", 0.1f);
 
     sLog.outString("Loading area levels.");
     sTravelMgr.LoadAreaLevels();
