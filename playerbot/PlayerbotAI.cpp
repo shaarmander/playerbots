@@ -5335,7 +5335,17 @@ bool PlayerbotAI::CastSpell(uint32 spellId, Unit* target, Item* itemTarget, bool
 	bot->SetSelectionGuid(target->GetObjectGuid());
 
     WorldObject* faceTo = target;
-    if (!sServerFacade.IsInFront(bot, faceTo, sPlayerbotAIConfig.sightDistance, CAST_ANGLE_IN_FRONT))
+    // A helpful cast on an ally normally has no facing requirement. Turning here
+    // delays the cast and fights the combat loop, which faces the enemy again.
+    // Keep CMaNGOS's explicit facing rules and all offensive turns intact.
+    bool needsFacing = true;
+#ifdef CMANGOS
+    if (sitCheckInfo && (target == bot || sServerFacade.IsFriendlyTo(bot, target)) &&
+        IsPositiveSpell(sitCheckInfo, bot, target) &&
+        !(sSpellMgr.GetSpellFacingFlag(spellId) & SPELL_FACING_FLAG_INFRONT))
+        needsFacing = false;
+#endif
+    if (needsFacing && !sServerFacade.IsInFront(bot, faceTo, sPlayerbotAIConfig.sightDistance, CAST_ANGLE_IN_FRONT))
     {
         sServerFacade.SetFacingTo(bot, faceTo);
         if (!HasRealPlayerMaster()) failWithDelay = true;
