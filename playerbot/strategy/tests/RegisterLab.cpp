@@ -1,10 +1,39 @@
 #include "playerbot/playerbot.h"
 #include "TestRegistry.h"
+#include <sstream>
+#include <cstdlib>
 
 using namespace ai;
 
 static uint32 const DUMMY_ENTRY = 6788;
 static uint32 const DUMMY_LEVEL = 80;
+
+void TestRegistry::RegisterRaidTests()
+{
+    // A native spawn and approach supplied by the isolated worker.
+    if (auto setup = std::getenv("WOW_AI_RAID_SETUP"); setup && std::getenv("WOW_AI_LAB_WORKER") && std::getenv("WOW_AI_TRAIN_SEED"))
+    {
+        uint32 map, entry;
+        float x,y,z;
+        std::istringstream fields(setup);
+        if (fields >> map >> entry >> x >> y >> z)
+        {
+            auto id = std::to_string(entry);
+            RegisterNamedLocation("lab_raid_start", GuidPosition(ObjectGuid(), WorldPosition(map,x,y,z)));
+            RegisterTest("lab_raid40", {
+                "require bot is level=60 class=warrior gear=best",
+                "monitor mob " + id + " is dead => pass \"Boss killed\"",
+                "monitor party wiped => fail \"Raid wiped\"",
+                "monitor time > 720 => fail \"Timed out\"",
+                "monitor not on map " + std::to_string(map) + " => abort \"Left raid\"",
+                "mgroup size=40 gear=best", "gm on", "wait group 40 240",
+                "teleport lab_raid_start","wait 2","clear except=" + id + " radius=180",
+                "teleport group expect=40", ".bot r @tank co + mark rti", "gm off",
+                "pull " + id, "observe"
+            });
+        }
+    }
+}
 
 void TestRegistry::RegisterLabTests()
 {

@@ -904,6 +904,7 @@ void TestRegistry::EnsureTestsRegistered()
         "observe"
     });
 
+    RegisterRaidTests();
     RegisterGeddonTests();
 
     sTestsRegistered = true;

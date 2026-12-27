@@ -25,6 +25,7 @@ namespace ai
         static void RegisterLabStayGuardTests();
         static void RegisterLabLootTests();
         static void RegisterTankTargetTests();
+        static void RegisterRaidTests();
         static void RegisterGeddonTests();
 
         static void RegisterTest(const std::string& name, const std::vector<std::string>& script);

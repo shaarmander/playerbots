@@ -420,7 +420,7 @@ TestResult CommandSetupTeleportGroup::Execute(const std::string& params, Player*
     float orient = bot->GetOrientation();
 
     // Clear the staging flag before any raid member can engage the native boss.
-    if ((ctx.testName == "onyxia40" || ctx.testName == "geddon40") && bot->IsGameMaster()) bot->SetGameMaster(false);
+    if ((ctx.testName == "lab_raid40" || ctx.testName == "geddon40" || ctx.testName == "onyxia40") && bot->IsGameMaster()) bot->SetGameMaster(false);
     uint32 count = 0;
     std::string states;
     for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
@@ -534,7 +534,7 @@ TestResult CommandSetupPull::Execute(const std::string& params, Player* bot,
         }
     }
 
-    bool const nativeEncounter = ctx.testName == "onyxia40" || ctx.testName == "geddon40";
+    bool const nativeEncounter = ctx.testName == "lab_raid40" || ctx.testName == "geddon40" || ctx.testName == "onyxia40";
     if (nativeEncounter && !target) {
         message = "Native encounter boss missing";
         return TestResult::IMPOSSIBLE;
