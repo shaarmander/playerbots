@@ -1,5 +1,13 @@
 #include "playerbot/playerbot.h"
 #include "playerbot/AiFactory.h"
+#include <cstdlib>
+
+// Opt-in ablation for isolated stepped training workers. Live bots are unaffected.
+static bool useDungeonScripts()
+{
+    return !(std::getenv("WOW_AI_LAB_WORKER") && std::getenv("WOW_AI_TRAIN_SEED") &&
+             std::getenv("WOW_AI_NO_DUNGEON_SCRIPTS"));
+}
 #include "strategy/AiObjectContext.h"
 #include "strategy/ReactionEngine.h"
 
@@ -295,7 +303,8 @@ void AiFactory::AddDefaultCombatStrategies(Player* player, PlayerbotAI* const fa
 
     combatEngine->addStrategies("mount", NULL);
     combatEngine->addStrategy("avoid mobs");
-    combatEngine->addStrategy("dungeon");
+    if (useDungeonScripts())
+        combatEngine->addStrategy("dungeon");
     combatEngine->addStrategy("avoid specific creatures");
 
     if (!player->InBattleGround())
@@ -908,7 +917,8 @@ void AiFactory::AddDefaultNonCombatStrategies(Player* player, PlayerbotAI* const
 
     nonCombatEngine->addStrategies("wbuff", NULL);
     nonCombatEngine->addStrategy("avoid mobs");
-    nonCombatEngine->addStrategy("dungeon");
+    if (useDungeonScripts())
+        nonCombatEngine->addStrategy("dungeon");
 
     if(sPlayerbotAIConfig.llmEnabled == 2)
         nonCombatEngine->addStrategy("ai chat");
