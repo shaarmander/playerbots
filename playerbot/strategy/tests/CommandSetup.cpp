@@ -1,3 +1,6 @@
+#if __has_include("Util/LabTraining.h")
+#include "Util/LabTraining.h"
+#endif
 #include "playerbot/playerbot.h"
 #include "CommandSetup.h"
 #include "playerbot/WorldPosition.h"
@@ -565,6 +568,13 @@ TestResult CommandSetupPull::Execute(const std::string& params, Player* bot,
     if (bot->IsMounted())
         bot->Unmount();
 
+#if __has_include("Util/LabTraining.h")
+    if (nativeEncounter && LabTraining::enabled())
+    {
+        LabTraining::leader.store(bot->GetGUIDLow());
+        return TestResult::PASS;
+    }
+#endif
     bot->SetSelectionGuid(target->GetObjectGuid());
     bot->Attack(target, true);
     // Make the boss attack the bot too (prevents evade)

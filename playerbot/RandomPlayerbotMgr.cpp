@@ -1,3 +1,4 @@
+#include "playerbot/LabGearSeed.h"
 #include "Config/Config.h"
 
 #include "playerbot/playerbot.h"
@@ -1165,6 +1166,7 @@ void RandomPlayerbotMgr::LoginFreeBots()
             {
                 if (sRandomPlayerbotMgr.GetValue(botGuid, "create levelup"))
                 {
+                    SeedLabBot(botGuid, 2);
                     PlayerbotFactory factory(bot, bot->GetLevel());
                     factory.Randomize(true, false);
 
@@ -1214,6 +1216,7 @@ void RandomPlayerbotMgr::LoginFreeBots()
 
                 if (sRandomPlayerbotMgr.GetValue(botGuid, "create gear"))
                 {
+                    SeedLabBot(botGuid, 3);
                     std::string gear = sRandomPlayerbotMgr.GetData(botGuid, "create gear");
                     if (gear == "empty")
                     {

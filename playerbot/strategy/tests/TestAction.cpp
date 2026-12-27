@@ -1,3 +1,6 @@
+#if __has_include("Util/LabTraining.h")
+#include "Util/LabTraining.h"
+#endif
 #include "playerbot/playerbot.h"
 #include "TestAction.h"
 #include "TestRegistry.h"
@@ -238,6 +241,11 @@ bool TestAction::Execute(Event& event)
         return true;
     }
 
+#if __has_include("Util/LabTraining.h")
+    // Keep the group alive until the learner closes its worker.
+    if (LabTraining::enabled() && LabTraining::leader.load() == bot->GetGUIDLow())
+        return false;
+#endif
     if (ctx.observing)
     {
         // Re-anchor the start position when the test moves the bot to another map (the instance tests

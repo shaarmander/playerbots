@@ -1,3 +1,7 @@
+#include "playerbot/LabGearSeed.h"
+#if __has_include("Util/LabTraining.h")
+#include "Util/LabTraining.h"
+#endif
 #include "playerbot/playerbot.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "PlayerbotDbStore.h"
@@ -2053,6 +2057,13 @@ void PlayerbotHolder::CreateBot(Player* master, const std::string param, std::li
         }
     }
 
+#if __has_include("Util/LabTraining.h")
+    if (LabTraining::enabled() && !master && cls == CLASS_WARRIOR)
+    {
+        race = RACE_HUMAN;
+        role = BOT_ROLE_TANK;
+    }
+#endif
     if (team == TEAM_BOTH_ALLOWED && master)
         team = master->GetTeam();
 
@@ -2128,6 +2139,7 @@ void PlayerbotHolder::CreateBot(Player* master, const std::string param, std::li
             newBot->learnDefaultSpells();
 
             std::ostringstream out;
+            SeedLabBot(botGuid, 1);
             ChangeTalentsAction::AutoSelectTalents(newBot, &out, role);
 
             sRandomPlayerbotMgr.SetValue(botGuid, "create levelup", 1);
@@ -2267,6 +2279,36 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
         if (!maxTries)
             break;
 
+#if __has_include("Util/LabTraining.h")
+        if (LabTraining::enabled() && groupSize == 40)
+        {
+            // Slot 0 is the scenario warrior. Keep class, race and requested
+            // talent role stable even if creation of one character is retried.
+            uint32 i = currentGroupSize;
+            const char* spec = i < 3 ? "warrior race=human role=tank" :
+                i < 6 ? "warrior race=human role=dps" :
+                i < 11 ? "priest race=dwarf role=healer" :
+                i < 15 ? "druid race=4 role=healer" :
+                i < 20 ? "paladin race=human role=healer" :
+                i < 25 ? "mage race=gnome role=dps" :
+                i < 30 ? "rogue race=human role=dps" :
+                i < 35 ? "hunter race=dwarf role=dps" : "warlock race=gnome role=dps";
+            std::ostringstream command;
+            command << "level=" << masterLevel << " class=" << spec << " group=" << master->GetName() << " " << passThroughParam;
+            auto created = HandleCreate(master, command.str(), security);
+            bool ok = !created.empty() && created.front().find("Bot created:") == 0;
+            messages.splice(messages.end(), created);
+            if (ok)
+            {
+                ++currentGroupSize;
+                ++botsCreated;
+                creationFailures = 0;
+            }
+            else if (++creationFailures >= 5)
+                break;
+            continue;
+        }
+#endif
         static const BotRoles roleValues[] = { BOT_ROLE_TANK, BOT_ROLE_HEALER, BOT_ROLE_DPS };
         std::vector<BotRoles> availableRoles;
         for (BotRoles candidate : roleValues)
