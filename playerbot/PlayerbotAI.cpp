@@ -1,5 +1,6 @@
 #include "playerbot/BotGameTime.h"
 #include "PlayerbotMgr.h"
+#include "RaidCasting.h"
 #include "playerbot/playerbot.h"
 #include <stdarg.h>
 #include <algorithm>
@@ -5441,7 +5442,8 @@ bool PlayerbotAI::CastSpell(uint32 spellId, Unit* target, Item* itemTarget, bool
     }
 
     // Fail the cast if the bot is moving and the spell is a casting/channeled spell
-    if (sServerFacade.isMoving(bot) && ((GetSpellCastTime(pSpellInfo, bot, spell) > 0) || (IsChanneledSpell(pSpellInfo) && (GetSpellDuration(pSpellInfo) > 0))))
+    if (sServerFacade.isMoving(bot) && RaidCasting::needsStop(true, GetSpellCastTime(pSpellInfo, bot, spell) > 0,
+            IsChanneledSpell(pSpellInfo) && GetSpellDuration(pSpellInfo) > 0))
     {
         // always fail when jumping
         if (IsJumping() || bot->IsFalling())
@@ -5641,7 +5643,8 @@ bool PlayerbotAI::CastSpell(uint32 spellId, GameObject* goTarget, Item* itemTarg
     }
 
     // Fail the cast if the bot is moving and the spell is a casting/channeled spell
-    if (sServerFacade.isMoving(bot) && ((GetSpellCastTime(pSpellInfo, bot, spell) > 0) || (IsChanneledSpell(pSpellInfo) && (GetSpellDuration(pSpellInfo) > 0))))
+    if (sServerFacade.isMoving(bot) && RaidCasting::needsStop(true, GetSpellCastTime(pSpellInfo, bot, spell) > 0,
+            IsChanneledSpell(pSpellInfo) && GetSpellDuration(pSpellInfo) > 0))
     {
         // always fail when jumping
         if (IsJumping() || bot->IsFalling())
@@ -5781,7 +5784,8 @@ bool PlayerbotAI::CastSpell(uint32 spellId, float x, float y, float z, Item* ite
     }
 
     // Fail the cast if the bot is moving and the spell is a casting/channeled spell
-    if (sServerFacade.isMoving(bot) && ((GetSpellCastTime(pSpellInfo, bot, spell) > 0) || (IsChanneledSpell(pSpellInfo) && (GetSpellDuration(pSpellInfo) > 0))))
+    if (sServerFacade.isMoving(bot) && RaidCasting::needsStop(true, GetSpellCastTime(pSpellInfo, bot, spell) > 0,
+            IsChanneledSpell(pSpellInfo) && GetSpellDuration(pSpellInfo) > 0))
     {
         // always fail when jumping
         if (IsJumping() || bot->IsFalling())
