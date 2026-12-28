@@ -31,7 +31,7 @@ namespace DecisionJournal
                   unit->GetVictim() == bot, unit->GetVictim() != nullptr, unit->GetTarget() != nullptr,
                   unit->IsPlayer(), unit->hasUnitState(UNIT_STAT_ROOT | UNIT_STAT_STUNNED | UNIT_STAT_CONFUSED | UNIT_STAT_FLEEING),
                   unit->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PLAYER | UNIT_FLAG_UNINTERACTIBLE),
-                  unit->GetOrientation(), unit->IsMoving() && !unit->IsWalking(), unit->GetMaxHealth());
+                  unit->GetOrientation(), unit->IsMoving() && !unit->IsWalking(), unit->GetMaxHealth(), unit->IsFriend(bot));
         };
         auto scan = [&](Player* member)
         {
