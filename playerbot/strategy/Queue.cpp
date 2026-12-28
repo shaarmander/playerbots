@@ -3,6 +3,7 @@
 #include "playerbot/playerbot.h"
 #include "Queue.h"
 #include "DecisionJournal.h"
+#include "DecisionCore.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include <algorithm>
 
@@ -19,7 +20,7 @@ void Queue::Push(ActionNode* action, float relevance, bool skipPrerequisites, co
         if (node->getName() != basket->getAction()->getName())
             continue;
 
-        if (relevance > basket->getRelevance())
+        if (BotDecision::stronger(relevance, basket->getRelevance()))
         {
             basket->setRelevance(relevance);
             basket->setEvent(event);
@@ -44,19 +45,15 @@ ActionNode* Queue::Pop(ActionBasket* selection)
 
 ActionBasket* Queue::Peek() const
 {
-    float max = -400;
-    ActionBasket* selection = nullptr;
+    BotDecision::Top top;
+    int index = 0;
     for (const auto& basket : actions)
     {
         if (DecisionJournal::current && DecisionJournal::current->snapshot)
             DecisionJournal::write('I', basket->getRelevance(), basket->isSkipPrerequisites(), basket->getAction()->getName());
-        if (basket->getRelevance() > max)
-        {
-            max = basket->getRelevance();
-            selection = basket.get();
-        }
+        top.consider(index++, basket->getRelevance());
     }
-    return selection;
+    return top.index < 0 ? nullptr : actions[top.index].get();
 }
 
 void Queue::RemoveExpired()

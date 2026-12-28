@@ -6,6 +6,7 @@
 
 #include "Engine.h"
 #include "DecisionJournal.h"
+#include "DecisionCore.h"
 #include <optional>
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/PerformanceMonitor.h"
@@ -15,6 +16,9 @@
 #endif
 
 using namespace ai;
+static_assert(int(ACTION_IDLE) == BotDecision::Idle && int(ACTION_NORMAL) == BotDecision::Normal &&
+              int(ACTION_HIGH) == BotDecision::High && int(ACTION_MEDIUM_HEAL) == BotDecision::MediumHeal &&
+              int(ACTION_CRITICAL_HEAL) == BotDecision::CriticalHeal, "FastSim strategy priorities changed");
 
 Engine::Engine(PlayerbotAI* ai, AiObjectContext *factory, BotState state) : PlayerbotAIAware(ai), aiObjectContext(factory), state(state)
 {
@@ -152,14 +156,14 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
     std::vector<Action*> modifiedActions;
 
     int iterations = 0;
-    int iterationsPerTick = queue.Size() * (minimal ? (uint32)(sPlayerbotAIConfig.iterationsPerTick / 2) : sPlayerbotAIConfig.iterationsPerTick);
+    int iterationsPerTick = BotDecision::budget(queue.Size(), sPlayerbotAIConfig.iterationsPerTick, minimal);
     do 
     {
         basket = queue.Peek();
         if (basket) 
         {
             float relevance = basket->getRelevance(), oldRelevance = relevance; // just for reference
-            if (minimal && relevance < 100.0f)
+            if (!BotDecision::eligible(minimal, relevance))
                 break;
 
             bool skipPrerequisites = basket->isSkipPrerequisites();
@@ -227,7 +231,7 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
                             Multiplier* multiplier = *i;
                             float factor = multiplier->GetValue(action);
                             DecisionJournal::write('M', factor);
-                            relevance *= factor;
+                            relevance = BotDecision::scale(relevance, factor);
 
                             action->setRelevance(relevance);
                             if (!relevance)
@@ -238,62 +242,72 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
                         }
                     }
 
-                    if (relevance < oldRelevance) //Relevance changed. Try again.
+                }
+
+                auto query = [&](BotDecision::Query kind, float score) -> bool
+                {
+                    switch (kind)
                     {
-                        ActionBasket* peekAction = queue.Peek();
-                        if (peekAction && peekAction->getRelevance() > relevance)
+                        case BotDecision::HigherPending:
                         {
-                            modifiedActions.push_back(action);
-                            PushAgain(actionNode, relevance, event);
-                            continue;
+                            ActionBasket* other = queue.Peek();
+                            return other && BotDecision::stronger(other->getRelevance(), score);
                         }
+                        case BotDecision::PushPrerequisites:
+                            LogAction("A:%s - PREREQ", action->getName().c_str());
+                            return MultiplyAndPush(actionNode->getPrerequisites(), score, false, event, "prereq");
+                        case BotDecision::Possible:
+                        {
+                            auto monitor = sPerformanceMonitor.start(PERF_MON_ACTION, "isPossible", ai);
+                            bool possible = action->isPossible();
+                            DecisionJournal::write('P', possible);
+                            return possible;
+                        }
+                        case BotDecision::Execute:
+                            break;
                     }
+                    auto pmo4 = sPerformanceMonitor.start(PERF_MON_ACTION, "Execute", ai);
+                    uint32 reactionStart = WorldTimer::getMSTime();
+                    actionExecuted = ListenAndExecute(action, event);
+                    DecisionJournal::write('X', actionExecuted);
+                    uint32 reactionElapsed = WorldTimer::getMSTimeDiff(reactionStart, WorldTimer::getMSTime());
+                    pmo4.reset();
 
-                    if (!skipPrerequisites)
+                    if (actionExecuted && sPlayerbotAIConfig.hasLog("bot_reactions.csv") && ai->HasStrategy("debug reactions", BotState::BOT_STATE_NON_COMBAT))
                     {
-                        LogAction("A:%s - PREREQ", action->getName().c_str());
-                        if (MultiplyAndPush(actionNode->getPrerequisites(), relevance + 0.02, false, event, "prereq"))
-                        {
-                            PushAgain(actionNode, relevance + 0.01, event);
-                            continue;
-                        }
+                        std::ostringstream out;
+                        out << sPlayerbotAIConfig.GetTimestampStr() << "+00,";
+                        out << ai->GetBot()->GetName() << ",";
+                        out << (event.getSource().empty() ? "default" : event.getSource()) << ",";
+                        out << std::fixed << std::setprecision(2) << relevance << ",";
+                        out << actionName << ",";
+                        out << reactionElapsed << ",";
+                        out << (ai->GetBot()->IsInCombat() ? "combat" : "non-combat") << ",";
+                        WorldPosition(ai->GetBot()).printWKT(out);
+
+                        sPlayerbotAIConfig.logRaw("bot_reactions.csv", out.str());
                     }
-
-                    auto pmo3 = sPerformanceMonitor.start(PERF_MON_ACTION, "isPossible", ai);
-                    bool isPossible = action->isPossible();
-                    DecisionJournal::write('P', isPossible);
-                    pmo3.reset();
-
-                    if (isPossible && relevance)
-                    {
-                        auto pmo4 = sPerformanceMonitor.start(PERF_MON_ACTION, "Execute", ai);
-                        uint32 reactionStart = WorldTimer::getMSTime();
-                        actionExecuted = ListenAndExecute(action, event);
-                        DecisionJournal::write('X', actionExecuted);
-                        uint32 reactionElapsed = WorldTimer::getMSTimeDiff(reactionStart, WorldTimer::getMSTime());
-                        pmo4.reset();
-
-                        if (actionExecuted && sPlayerbotAIConfig.hasLog("bot_reactions.csv") && ai->HasStrategy("debug reactions", BotState::BOT_STATE_NON_COMBAT))
-                        {
-                            std::ostringstream out;
-                            out << sPlayerbotAIConfig.GetTimestampStr() << "+00,";
-                            out << ai->GetBot()->GetName() << ",";
-                            out << (event.getSource().empty() ? "default" : event.getSource()) << ",";
-                            out << std::fixed << std::setprecision(2) << relevance << ",";
-                            out << actionName << ",";
-                            out << reactionElapsed << ",";
-                            out << (ai->GetBot()->IsInCombat() ? "combat" : "non-combat") << ",";
-                            WorldPosition(ai->GetBot()).printWKT(out);
-
-                            sPlayerbotAIConfig.logRaw("bot_reactions.csv", out.str());
-                        }
 
 #ifdef PLAYERBOT_ELUNA
-                        // used by eluna    
-                        if (Eluna* e = ai->GetBot()->GetEluna())
-                            e->OnActionExecute(ai, action->getName(), actionExecuted);
+                    // used by eluna
+                    if (Eluna* e = ai->GetBot()->GetEluna())
+                        e->OnActionExecute(ai, action->getName(), actionExecuted);
 #endif
 
+                    return actionExecuted;
+                };
+                auto result = BotDecision::resolve(isUseful, oldRelevance, relevance, skipPrerequisites, query);
+                if (result == BotDecision::Defer || result == BotDecision::Retry)
+                {
+                    if (result == BotDecision::Defer)
+                        modifiedActions.push_back(action);
+                    PushAgain(actionNode, result == BotDecision::Retry ? BotDecision::retry(relevance) : relevance, event);
+                    continue;
+                }
+                if (result != BotDecision::Useless)
+                {
+                    if (result == BotDecision::Success || result == BotDecision::Failed)
+                    {
                         if (actionExecuted)
                         {
                             TrackLoop(action);
@@ -307,7 +321,7 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
                         else
                         {
                             LogAction("A:%s - FAILED", action->getName().c_str());
-                            MultiplyAndPush(actionNode->getAlternatives(), relevance + 0.03, false, event, "alt");
+                            MultiplyAndPush(actionNode->getAlternatives(), BotDecision::alternative(relevance), false, event, "alt");
                         }
                     }
                     else
@@ -331,7 +345,7 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
                                 sPlayerbotAIConfig.logEvent(ai, "try", action->getName(), "impossible r=" + std::to_string(action->getRelevance()));
                         }
                         LogAction("A:%s - IMPOSSIBLE", action->getName().c_str());
-                        MultiplyAndPush(actionNode->getAlternatives(), relevance + 0.03, false, event, "alt");
+                        MultiplyAndPush(actionNode->getAlternatives(), BotDecision::alternative(relevance), false, event, "alt");
                     }
                 }
                 else
@@ -473,29 +487,14 @@ bool Engine::MultiplyAndPush(NextAction** actions, float forceRelevance, bool sk
                 ActionNode* actionNode = CreateActionNode(nextAction->getName());
                 InitializeAction(actionNode);
 
-                bool shouldPush = false;
-                float k = nextAction->getRelevance();
+                auto source = strcmp(pushType, "default") == 0 ? BotDecision::Default :
+                              strcmp(pushType, "prereq") == 0 ? BotDecision::Prerequisite :
+                              strcmp(pushType, "alt") == 0 ? BotDecision::Alternative :
+                              strcmp(pushType, "cont") == 0 ? BotDecision::Continuation : BotDecision::Triggered;
+                float k;
                 if (DecisionJournal::current && DecisionJournal::current->owner == this)
-                    DecisionJournal::write('R', pushType, k, actionNode->getName());
-                if (forceRelevance > 0.0f)
-                {
-                    k = forceRelevance;
-                }
-                else if (strcmp(pushType, "default") == 0)
-                {
-                    k -= 200.0f;
-                    shouldPush = true;
-                }
-                else if (strcmp(pushType, "prereq") == 0 || strcmp(pushType, "alt") == 0)
-                {
-                    k = forceRelevance;
-                    shouldPush = true;
-                }
-
-                if (!shouldPush)
-                {
-                    shouldPush = k > 0.0f;
-                }
+                    DecisionJournal::write('R', pushType, nextAction->getRelevance(), actionNode->getName());
+                bool shouldPush = BotDecision::offer(source, nextAction->getRelevance(), forceRelevance, k);
 
                 if (shouldPush)
                 {
@@ -698,7 +697,7 @@ void Engine::ProcessTriggers(bool minimal)
 
         if (testMode || trigger->IsAlreadyTriggered() || trigger->needCheck())
         {
-            if (minimal && node->getFirstRelevance() < 100)
+            if (!BotDecision::eligible(minimal, node->getFirstRelevance()))
                 continue;
             auto pmo = sPerformanceMonitor.start(PERF_MON_TRIGGER, trigger->getName(), ai);
             Event event = trigger->Check();

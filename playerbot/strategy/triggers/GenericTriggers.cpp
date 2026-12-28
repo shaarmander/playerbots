@@ -13,6 +13,7 @@
 
 #include <regex>
 
+#include "playerbot/strategy/DecisionCore.h"
 using namespace ai;
 
 bool NoManaTrigger::IsActive()
@@ -22,7 +23,7 @@ bool NoManaTrigger::IsActive()
 
 bool LowManaTrigger::IsActive()
 {
-    return AI_VALUE2(bool, "has mana", "self target") && AI_VALUE2(uint8, "mana", "self target") < sPlayerbotAIConfig.lowMana;
+    return AI_VALUE2(bool, "has mana", "self target") && BotDecision::lowMana(AI_VALUE2(uint8, "mana", "self target"), sPlayerbotAIConfig.lowMana);
 }
 
 bool MediumManaTrigger::IsActive()

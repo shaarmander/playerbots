@@ -3,6 +3,7 @@
 #include "WarlockTriggers.h"
 #include "WarlockActions.h"
 
+#include "playerbot/strategy/DecisionCore.h"
 using namespace ai;
 
 bool DemonArmorTrigger::IsActive() 
@@ -32,10 +33,10 @@ bool CorruptionTrigger::IsActive()
 bool LifeTapTrigger::IsActive()
 {
 	const uint32 mana = AI_VALUE2(uint8, "mana", "self target");
-	if (mana <= sPlayerbotAIConfig.lowMana)
+    if (BotDecision::tapMana(mana, sPlayerbotAIConfig.lowMana))
 	{
 		const uint32 health = AI_VALUE2(uint8, "health", "self target");
-		if (health >= sPlayerbotAIConfig.lowHealth)
+        if (BotDecision::tapHealth(health, sPlayerbotAIConfig.lowHealth))
 		{
 			return true;
 		}
