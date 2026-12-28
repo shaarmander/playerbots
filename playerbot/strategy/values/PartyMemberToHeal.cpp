@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "PartyMemberToHeal.h"
+#include "RaidHealing.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/ServerFacade.h"
 #include "playerbot/LootObjectStack.h"
@@ -34,11 +35,9 @@ bool compareByHealth(const Unit *u1, const Unit *u2)
 
 bool compareByMissingHealth(const Unit* u1, const Unit* u2, bool incomingDamage = false)
 {
-    uint32 hp1 = u1->GetHealth() - (incomingDamage ? getIncomingdamage(u1) : 0);
-    uint32 hpmax1 = u1->GetMaxHealth();
-    uint32 hp2 = u2->GetHealth() - (incomingDamage ? getIncomingdamage(u2) : 0);
-    uint32 hpmax2 = u2->GetMaxHealth();
-    return (hpmax1 - hp1) > (hpmax2 - hp2);
+    const auto a = RaidHealing::missing(u1->GetHealth(), u1->GetMaxHealth(), incomingDamage ? getIncomingdamage(u1) : 0);
+    const auto b = RaidHealing::missing(u2->GetHealth(), u2->GetMaxHealth(), incomingDamage ? getIncomingdamage(u2) : 0);
+    return RaidHealing::before(a, b);
 }
 
 ObjectGuid PartyMemberToHeal::Calculate()
@@ -106,7 +105,8 @@ ObjectGuid PartyMemberToHeal::Calculate()
                 incomingDamage = getIncomingdamage(player);
 
             uint8 health = (((player->GetHealth() - incomingDamage) * 100.0f) / player->GetMaxHealth());
-            if (isTank || (health < sPlayerbotAIConfig.almostFullHealth && !IsTargetOfSpellCast(player, predicate)))
+            const bool claimed = !isTank && health < sPlayerbotAIConfig.almostFullHealth && IsTargetOfSpellCast(player, predicate);
+            if (RaidHealing::candidate(isTank, health, sPlayerbotAIConfig.almostFullHealth, claimed))
             { 
                 needHeals.push_back(player);
             }
@@ -157,8 +157,7 @@ ObjectGuid PartyMemberToHeal::Calculate()
             }
             else if (ai->IsHeal(player) && player->GetPlayerbotAI())
             {
-                float percent = (float)player->GetPower(POWER_MANA) / (float)player->GetMaxPower(POWER_MANA) * 100.0;
-                if (percent > sPlayerbotAIConfig.lowMana)
+                if (RaidHealing::counts(player->GetPower(POWER_MANA), player->GetMaxPower(POWER_MANA), sPlayerbotAIConfig.lowMana))
                 {
                     healerIndex++;
                 }
@@ -170,7 +169,7 @@ ObjectGuid PartyMemberToHeal::Calculate()
         healerIndex = 1;
     }
 
-    healerIndex = healerIndex % needHeals.size();
+    healerIndex = RaidHealing::rank(healerIndex, needHeals.size());
     Unit* unit = needHeals[healerIndex];
     return unit ? unit->GetObjectGuid() : ObjectGuid();
 }
