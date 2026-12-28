@@ -2,6 +2,7 @@
 #include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include "Queue.h"
+#include "DecisionJournal.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include <algorithm>
 
@@ -47,6 +48,8 @@ ActionBasket* Queue::Peek() const
     ActionBasket* selection = nullptr;
     for (const auto& basket : actions)
     {
+        if (DecisionJournal::current && DecisionJournal::current->snapshot)
+            DecisionJournal::write('I', basket->getRelevance(), basket->isSkipPrerequisites(), basket->getAction()->getName());
         if (basket->getRelevance() > max)
         {
             max = basket->getRelevance();

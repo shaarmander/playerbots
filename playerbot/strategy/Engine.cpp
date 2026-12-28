@@ -5,6 +5,8 @@
 #include <iomanip>
 
 #include "Engine.h"
+#include "DecisionJournal.h"
+#include <optional>
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/PerformanceMonitor.h"
 
@@ -78,6 +80,8 @@ Engine::~Engine(void)
 
 void Engine::Reset()
 {
+    if (DecisionJournal::current && DecisionJournal::current->owner == this)
+        DecisionJournal::write('C');
     queue.Clear();
 
     // Swap the lists out before deleting. A strategy lifecycle hook can call
@@ -132,6 +136,16 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
 
     time_t currentTime = time(0);
     aiObjectContext->Update();
+    std::optional<DecisionJournal::Tick> journal;
+    if (DecisionJournal::enabled() && state == BotState::BOT_STATE_COMBAT)
+    {
+        journal.emplace(this);
+        auto bot = ai->GetBot();
+        DecisionJournal::write('T', bot->GetGUIDLow(), WorldTimer::getMSTime(), minimal, isStunned,
+                               sPlayerbotAIConfig.iterationsPerTick, int(bot->getClass()));
+        queue.Peek();
+        journal->snapshot = false;
+    }
     ProcessTriggers(minimal);
     PushDefaultActions();
 
@@ -152,6 +166,7 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
             Event event = basket->getEvent();
             // NOTE: queue.Pop() deletes basket
             ActionNode* actionNode = queue.Pop(basket);
+            DecisionJournal::write('A', relevance, skipPrerequisites, actionNode->getName());
 
             // The event has had its turn now, so the trigger can be handed back - even if the action
             // turns out to be unknown/useless/impossible, or deliberately does nothing with the
@@ -202,6 +217,7 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
                     pmo2.reset();
                 }
 
+                DecisionJournal::write('U', isUseful);
                 if (isUseful)
                 {
                     if (std::find(modifiedActions.begin(), modifiedActions.end(), action) == modifiedActions.end())
@@ -209,7 +225,9 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
                         for (std::list<Multiplier*>::iterator i = multipliers.begin(); i != multipliers.end(); i++)
                         {
                             Multiplier* multiplier = *i;
-                            relevance *= multiplier->GetValue(action);
+                            float factor = multiplier->GetValue(action);
+                            DecisionJournal::write('M', factor);
+                            relevance *= factor;
 
                             action->setRelevance(relevance);
                             if (!relevance)
@@ -243,6 +261,7 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
 
                     auto pmo3 = sPerformanceMonitor.start(PERF_MON_ACTION, "isPossible", ai);
                     bool isPossible = action->isPossible();
+                    DecisionJournal::write('P', isPossible);
                     pmo3.reset();
 
                     if (isPossible && relevance)
@@ -250,6 +269,7 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
                         auto pmo4 = sPerformanceMonitor.start(PERF_MON_ACTION, "Execute", ai);
                         uint32 reactionStart = WorldTimer::getMSTime();
                         actionExecuted = ListenAndExecute(action, event);
+                        DecisionJournal::write('X', actionExecuted);
                         uint32 reactionElapsed = WorldTimer::getMSTimeDiff(reactionStart, WorldTimer::getMSTime());
                         pmo4.reset();
 
@@ -369,6 +389,13 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
     if (!actionExecuted)
         LogAction("no actions executed");
 
+    if (journal)
+    {
+        journal->snapshot = true;
+        DecisionJournal::write('Z', actionExecuted);
+        queue.Peek();
+        journal->snapshot = false;
+    }
     queue.RemoveExpired();
     return actionExecuted;
 }
@@ -448,6 +475,8 @@ bool Engine::MultiplyAndPush(NextAction** actions, float forceRelevance, bool sk
 
                 bool shouldPush = false;
                 float k = nextAction->getRelevance();
+                if (DecisionJournal::current && DecisionJournal::current->owner == this)
+                    DecisionJournal::write('R', pushType, k, actionNode->getName());
                 if (forceRelevance > 0.0f)
                 {
                     k = forceRelevance;
