@@ -15,6 +15,8 @@
 #include "LuaEngine/LuaEngine.h"
 #endif
 
+#include "WorldProbe.h"
+
 using namespace ai;
 static_assert(int(ACTION_IDLE) == BotDecision::Idle && int(ACTION_NORMAL) == BotDecision::Normal &&
               int(ACTION_HIGH) == BotDecision::High && int(ACTION_MEDIUM_HEAL) == BotDecision::MediumHeal &&
@@ -148,6 +150,10 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
         DecisionJournal::write('T', bot->GetGUIDLow(), WorldTimer::getMSTime(), minimal, isStunned,
                                sPlayerbotAIConfig.iterationsPerTick, int(bot->getClass()));
         queue.Peek();
+        DecisionJournal::observe(bot, aiObjectContext->GetValue<ObjectGuid>("current target")->Get(),
+            HasStrategy("follow") || HasStrategy("guard") || HasStrategy("stay") || HasStrategy("wander"));
+        for (auto node : triggers)
+            if (node) DecisionJournal::write('B', node->getFirstRelevance(), node->getName());
         journal->snapshot = false;
     }
     ProcessTriggers(minimal);
@@ -270,6 +276,8 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
                     uint32 reactionStart = WorldTimer::getMSTime();
                     actionExecuted = ListenAndExecute(action, event);
                     DecisionJournal::write('X', actionExecuted);
+                    if (actionExecuted && DecisionJournal::current)
+                        DecisionJournal::write('Y', ai->GetBot()->GetSelectionGuid().GetRawValue(), actionNode->getName());
                     uint32 reactionElapsed = WorldTimer::getMSTimeDiff(reactionStart, WorldTimer::getMSTime());
                     pmo4.reset();
 
@@ -701,6 +709,8 @@ void Engine::ProcessTriggers(bool minimal)
                 continue;
             auto pmo = sPerformanceMonitor.start(PERF_MON_TRIGGER, trigger->getName(), ai);
             Event event = trigger->Check();
+            if (DecisionJournal::current)
+                DecisionJournal::write('G', !event ? 0 : 1, node->getFirstRelevance(), node->getName());
 
 #ifdef PLAYERBOT_ELUNA
             // used by eluna    

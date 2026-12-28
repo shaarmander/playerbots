@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "DpsTargetValue.h"
+#include "../DecisionJournal.h"
 #include "LeastHpTargetValue.h"
 #include "RtiValue.h"
 
@@ -10,13 +11,22 @@ using namespace ai;
 ObjectGuid DpsTargetValue::Calculate()
 {
     ObjectGuid ordered = CombatOrderTargetValue::FindTarget(ai, false);
-    if (ordered) return ordered;
+    if (ordered)
+    {
+        DecisionJournal::write('D', ordered.GetRawValue(), "order");
+        return ordered;
+    }
 
     ObjectGuid rti = RtiTargetValue::Calculate();
-    if (rti) return rti;
+    if (rti)
+    {
+        DecisionJournal::write('D', rti.GetRawValue(), "mark");
+        return rti;
+    }
 
     FindLeastHpTargetStrategy strategy(ai);
     Unit* target = TargetValue::FindTarget(&strategy);
+    DecisionJournal::write('D', target ? target->GetObjectGuid().GetRawValue() : 0, "health");
     return target ? target->GetObjectGuid() : ObjectGuid();
 }
 
