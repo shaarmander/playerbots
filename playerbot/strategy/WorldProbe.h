@@ -17,7 +17,9 @@ namespace DecisionJournal
               bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ(),
               bot->GetCombatReach(), bot->GetSpeedInMotion(), hold, bot->GetMap()->IsRaid(),
               cfg.spellDistance, cfg.fleeDistance, cfg.sightDistance, cfg.targetPosRecalcDistance,
-              cfg.criticalHealth, cfg.lowMana, cfg.lowHealth, cfg.mediumHealth, cfg.almostFullHealth);
+              cfg.criticalHealth, cfg.lowMana, cfg.lowHealth, cfg.mediumHealth, cfg.almostFullHealth,
+              bot->GetOrientation(), bot->IsMoving() && !bot->IsWalking(), cfg.tooCloseDistance,
+              bot->getAttackers().size());
         std::set<Unit*> seen;
         auto enemy = [&](Unit* unit)
         {
@@ -28,7 +30,8 @@ namespace DecisionJournal
                   unit->GetCombatReach(), unit->GetSpeedInMotion(), unit->GetTarget() == bot,
                   unit->GetVictim() == bot, unit->GetVictim() != nullptr, unit->GetTarget() != nullptr,
                   unit->IsPlayer(), unit->hasUnitState(UNIT_STAT_ROOT | UNIT_STAT_STUNNED | UNIT_STAT_CONFUSED | UNIT_STAT_FLEEING),
-                  unit->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PLAYER | UNIT_FLAG_UNINTERACTIBLE));
+                  unit->HasFlag(UNIT_FIELD_FLAGS, UNIT_FLAG_IMMUNE_TO_PLAYER | UNIT_FLAG_UNINTERACTIBLE),
+                  unit->GetOrientation(), unit->IsMoving() && !unit->IsWalking(), unit->GetMaxHealth());
         };
         auto scan = [&](Player* member)
         {
