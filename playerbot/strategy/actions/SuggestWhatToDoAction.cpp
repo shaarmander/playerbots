@@ -1,3 +1,4 @@
+#include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include "SuggestWhatToDoAction.h"
 #include "playerbot/AiFactory.h"
@@ -37,7 +38,7 @@ bool SuggestWhatToDoAction::isUseful()
 
     std::string qualifier = "suggest what to do";
     time_t lastSaid = AI_VALUE2(time_t, "last said", qualifier);
-    return (time(0) - lastSaid) > 30;
+    return (BotGameTime() - lastSaid) > 30;
 }
 
 bool SuggestWhatToDoAction::Execute(Event& event)
@@ -47,7 +48,7 @@ bool SuggestWhatToDoAction::Execute(Event& event)
 
     std::string qualifier = "suggest what to do";
     time_t lastSaid = AI_VALUE2(time_t, "last said", qualifier);
-    ai->GetAiObjectContext()->GetValue<time_t>("last said", qualifier)->Set(time(0) + urand(1, 60));
+    ai->GetAiObjectContext()->GetValue<time_t>("last said", qualifier)->Set(BotGameTime() + urand(1, 60));
 
     return true;
 }

@@ -2000,7 +2000,7 @@ void PlayerbotAI::HandleCommand(uint32 type, const std::string& text, Player& fr
         if (filtered.find(i->first) == 0)
         {
             filtered = filtered.substr(3);
-            currentChat = std::pair<ChatMsg, time_t>(i->second, time(0) + 3);
+            currentChat = std::pair<ChatMsg, time_t>(i->second, BotGameTime() + 3);
             break;
         }
     }
@@ -2069,7 +2069,7 @@ void PlayerbotAI::HandleCommand(uint32 type, const std::string& text, Player& fr
                 index++;
             }
         }
-        ChatCommandHolder cmd(remaining, &fromPlayer, type, time(0) + index);
+        ChatCommandHolder cmd(remaining, &fromPlayer, type, BotGameTime() + index);
         chatCommands.push(cmd);
     }
     else if (filtered == "reset")
@@ -2361,7 +2361,7 @@ void PlayerbotAI::HandleBotOutgoingPacket(const WorldPacket& packet)
             {
                 // try to always reply to real player
                 time_t lastChat = GetAiObjectContext()->GetValue<time_t>("last said", "chat")->Get();
-                bool isPaused = time(0) < lastChat;
+                bool isPaused = BotGameTime() < lastChat;
                 bool shouldReply = false;
                 bool isFromFreeBot = false;
                 sObjectMgr.GetPlayerNameByGUID(guid1, name);
@@ -2439,7 +2439,7 @@ void PlayerbotAI::HandleBotOutgoingPacket(const WorldPacket& packet)
                 }
 
                 QueueChatResponse(msgtype, guid1, ObjectGuid(), message, chanName, name, isAiChat);
-                GetAiObjectContext()->GetValue<time_t>("last said", "chat")->Set(time(0) + urand(5, 25));
+                GetAiObjectContext()->GetValue<time_t>("last said", "chat")->Set(BotGameTime() + urand(5, 25));
 
                 return;
             }
@@ -4228,9 +4228,9 @@ bool PlayerbotAI::TellPlayerNoFacing(Player* player, std::string text, Playerbot
         return false;
 
     time_t lastSaid = whispers[text];
-    if (!noRepeat || !lastSaid || (time(0) - lastSaid) >= sPlayerbotAIConfig.repeatDelay / 1000)
+    if (!noRepeat || !lastSaid || (BotGameTime() - lastSaid) >= sPlayerbotAIConfig.repeatDelay / 1000)
     {
-        whispers[text] = time(0);
+        whispers[text] = BotGameTime();
 
         if (m_recordMessages)
         {
@@ -4321,9 +4321,9 @@ bool PlayerbotAI::TellPlayerNoFacing(Player* player, std::string text, Playerbot
                 if (!HasRealPlayerMaster() && !player->isRealPlayer())
                     return false;
 
-                whispers[text] = time(0);
+                whispers[text] = BotGameTime();
 
-                if (currentChat.second >= time(0))
+                if (currentChat.second >= BotGameTime())
                    type = currentChat.first;
 
                 if (type == CHAT_MSG_ADDON)
@@ -9319,7 +9319,7 @@ bool PlayerbotAI::HasPlayerRelation()
 void PlayerbotAI::QueueChatResponse(uint32 msgType, ObjectGuid guid1, ObjectGuid guid2, std::string message, std::string chanName, std::string name, bool noDelay)
 {
     std::scoped_lock lock(chatRepliesMutex);
-    chatReplies.push(ChatQueuedReply(msgType, guid1.GetCounter(), guid2.GetCounter(), message, chanName, name, time(0) + (noDelay ? 0 : urand(inCombat ? 15 : 10, inCombat ? 30 : 20))));
+    chatReplies.push(ChatQueuedReply(msgType, guid1.GetCounter(), guid2.GetCounter(), message, chanName, name, BotGameTime() + (noDelay ? 0 : urand(inCombat ? 15 : 10, inCombat ? 30 : 20))));
 }
 
 bool PlayerbotAI::PlayAttackEmote(float chanceMultiplier)

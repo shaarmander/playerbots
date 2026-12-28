@@ -1,4 +1,5 @@
 
+#include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include "EmoteAction.h"
 #include "playerbot/PlayerbotTextMgr.h"
@@ -748,7 +749,7 @@ bool EmoteAction::Execute(Event& event)
     {
         // try to always reply to real player
         time_t lastEmote = AI_VALUE2(time_t, "last emote", qualifier);
-        bool isPaused = time(0) < lastEmote;
+        bool isPaused = BotGameTime() < lastEmote;
         bool shouldReply = true;
         bool isRandomBot = false;
         uint32 accountId = pSource->GetSession()->GetAccountId();
@@ -777,7 +778,7 @@ bool EmoteAction::Execute(Event& event)
     if ((!isReact && param.empty()) || emote)
     {
         time_t lastEmote = AI_VALUE2(time_t, "last emote", qualifier);
-        ai->GetAiObjectContext()->GetValue<time_t>("last emote", qualifier)->Set(time(0) + urand(5, 25));
+        ai->GetAiObjectContext()->GetValue<time_t>("last emote", qualifier)->Set(BotGameTime() + urand(5, 25));
         param = qualifier;
     }
 
@@ -828,7 +829,7 @@ bool EmoteAction::isUseful()
         return false;
 
     time_t lastEmote = AI_VALUE2(time_t, "last emote", qualifier);
-    return time(0) >= lastEmote;
+    return BotGameTime() >= lastEmote;
 }
 
 

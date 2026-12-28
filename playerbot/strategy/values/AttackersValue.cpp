@@ -1,6 +1,9 @@
 
 #include "playerbot/playerbot.h"
 #include "AttackersValue.h"
+#if __has_include("Util/LabTraining.h")
+#include "Util/LabTraining.h"
+#endif
 #include "PossibleTargetsValue.h"
 #include "EnemyPlayerValue.h"
 #include "RtiTargetValue.h"
@@ -168,6 +171,10 @@ std::list<ObjectGuid> AttackersValue::Calculate()
         result.push_back(target->GetObjectGuid());
     }
 
+#if __has_include("Util/LabTraining.h")
+    if (LabTraining::enabled())
+        result.sort();
+#endif
     return result;
 }
 
@@ -251,7 +258,16 @@ void AttackersValue::AddTargetsOf(Player* player, std::set<Unit*>& targets, std:
         }
     }
 
-    std::sort(units.begin(), units.end());
+    // A seeded raid can have several equally eligible adds. Pick the
+    // same first candidate even if the allocator changes pointer order.
+#if __has_include("Util/LabTraining.h")
+    if (LabTraining::enabled())
+        std::sort(units.begin(), units.end(), [](Unit* a, Unit* b) {
+            return a->GetObjectGuid() < b->GetObjectGuid();
+        });
+    else
+#endif
+        std::sort(units.begin(), units.end());
     units.erase(std::unique(units.begin(), units.end()), units.end());
 
     for (Unit* unit : units)

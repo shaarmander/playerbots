@@ -1,4 +1,5 @@
 
+#include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include "SayAction.h"
 #include "playerbot/PlayerbotTextMgr.h"
@@ -57,7 +58,7 @@ bool SayAction::Execute(Event& event)
 
     // set delay before next say
     time_t lastSaid = AI_VALUE2(time_t, "last said", qualifier);
-    uint32 nextTime = time(0) + urand(1, 30);
+    uint32 nextTime = BotGameTime() + urand(1, 30);
     ai->GetAiObjectContext()->GetValue<time_t>("last said", qualifier)->Set(nextTime);
 
     Group* group = bot->GetGroup();
@@ -115,7 +116,7 @@ bool SayAction::isUseful()
         return false;
 
     time_t lastSaid = AI_VALUE2(time_t, "last said", qualifier);
-    return (time(0) - lastSaid) > 30;
+    return (BotGameTime() - lastSaid) > 30;
 }
 
 void ChatReplyAction::GetAIChatPlaceholders(std::map<std::string, std::string>& placeholders, Unit* sender, Unit* receiver)
@@ -698,7 +699,7 @@ bool ChatReplyAction::HandleThunderfuryReply(Player* bot, ChatChannelSource chat
         }
     }
 
-    bot->GetPlayerbotAI()->GetAiObjectContext()->GetValue<time_t>("last said", "chat")->Set(time(0) + urand(5, 25));
+    bot->GetPlayerbotAI()->GetAiObjectContext()->GetValue<time_t>("last said", "chat")->Set(BotGameTime() + urand(5, 25));
 
     return true;
 }
@@ -785,7 +786,7 @@ bool ChatReplyAction::HandleToxicLinksReply(Player* bot, ChatChannelSource chatC
         }
     }
 
-    bot->GetPlayerbotAI()->GetAiObjectContext()->GetValue<time_t>("last said", "chat")->Set(time(0) + urand(5, 60));
+    bot->GetPlayerbotAI()->GetAiObjectContext()->GetValue<time_t>("last said", "chat")->Set(BotGameTime() + urand(5, 60));
 
     return true;
 }
@@ -881,7 +882,7 @@ bool ChatReplyAction::HandleWTBItemsReply(Player* bot, ChatChannelSource chatCha
                 break;
             }
         }
-        bot->GetPlayerbotAI()->GetAiObjectContext()->GetValue<time_t>("last said", "chat")->Set(time(0) + urand(5, 60));
+        bot->GetPlayerbotAI()->GetAiObjectContext()->GetValue<time_t>("last said", "chat")->Set(BotGameTime() + urand(5, 60));
     }
 
     return true;
@@ -973,7 +974,7 @@ bool ChatReplyAction::HandleLFGQuestsReply(Player* bot, ChatChannelSource chatCh
                 break;
             }
         }
-        bot->GetPlayerbotAI()->GetAiObjectContext()->GetValue<time_t>("last said", "chat")->Set(time(0) + urand(5, 25));
+        bot->GetPlayerbotAI()->GetAiObjectContext()->GetValue<time_t>("last said", "chat")->Set(BotGameTime() + urand(5, 25));
     }
 
     return true;
@@ -1050,7 +1051,7 @@ bool ChatReplyAction::SendGeneralResponse(Player* bot, ChatChannelSource chatCha
     default:
         break;
     }
-    bot->GetPlayerbotAI()->GetAiObjectContext()->GetValue<time_t>("last said", "chat")->Set(time(0) + urand(5, 25));
+    bot->GetPlayerbotAI()->GetAiObjectContext()->GetValue<time_t>("last said", "chat")->Set(BotGameTime() + urand(5, 25));
 
     return true;
 }
