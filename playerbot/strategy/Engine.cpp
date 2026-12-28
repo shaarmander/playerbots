@@ -143,7 +143,8 @@ bool Engine::DoNextAction(Unit* unit, int depth, bool minimal, bool isStunned)
     time_t currentTime = time(0);
     aiObjectContext->Update();
     std::optional<DecisionJournal::Tick> journal;
-    if (DecisionJournal::enabled() && state == BotState::BOT_STATE_COMBAT)
+    if (DecisionJournal::enabled() && state == BotState::BOT_STATE_COMBAT &&
+        ai->GetBot()->IsInWorld() && ai->GetBot()->GetMap()->IsRaid())
     {
         journal.emplace(this);
         auto bot = ai->GetBot();
