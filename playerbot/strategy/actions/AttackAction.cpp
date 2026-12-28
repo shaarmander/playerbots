@@ -1,6 +1,7 @@
 
 #include "playerbot/playerbot.h"
 #include "AttackAction.h"
+#include "playerbot/strategy/DecisionJournal.h"
 #include "MotionGenerators/MovementGenerator.h"
 #include "AI/BaseAI/CreatureAI.h"
 #include "playerbot/LootObjectStack.h"
@@ -199,7 +200,13 @@ bool AttackAction::Attack(Player* requester, Unit* target)
             }
 
             ai->PlayAttackEmote(1);
-            result = bot->Attack(target, !ai->IsRanged(bot) || (sServerFacade.GetDistance2d(bot, target) < 5.0f));
+            const bool melee = !ai->IsRanged(bot) || (sServerFacade.GetDistance2d(bot, target) < 5.0f);
+            const bool log = DecisionJournal::current != nullptr;
+            const bool same = log && bot->GetVictim() == target;
+            const bool empty = log && bot->GetGuidValue(UNIT_FIELD_TARGET).IsEmpty();
+            result = bot->Attack(target, melee);
+            if (log)
+                DecisionJournal::write('J', same, melee, empty, !bot->GetGuidValue(UNIT_FIELD_TARGET).IsEmpty(), result, getName());
         }
 
         if (result)
