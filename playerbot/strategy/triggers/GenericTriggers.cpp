@@ -1,4 +1,5 @@
 
+#include "playerbot/strategy/Perception.h"
 #include "playerbot/BotGameTime.h"
 #include "playerbot/playerbot.h"
 #include "GenericTriggers.h"
@@ -18,7 +19,7 @@ using namespace ai;
 
 bool NoManaTrigger::IsActive()
 {
-    return AI_VALUE2(bool, "has mana", "self target") && AI_VALUE2(uint8, "mana", "self target") < 5;
+    return AI_VALUE2(bool, "has mana", "self target") && BotSight::noMana(AI_VALUE2(uint8, "mana", "self target"));
 }
 
 bool LowManaTrigger::IsActive()
@@ -88,10 +89,12 @@ bool HasAggroTrigger::IsActive()
 
 bool PanicTrigger::IsActive()
 {
-    return !ai->IsInPvp() &&
-           AI_VALUE2(uint8, "health", "self target") < sPlayerbotAIConfig.criticalHealth &&
-		   (!AI_VALUE2(bool, "has mana", "self target") || 
-            AI_VALUE2(uint8, "mana", "self target") < sPlayerbotAIConfig.lowMana);
+    if (ai->IsInPvp()) return false;
+    const auto hp = AI_VALUE2(uint8, "health", "self target");
+    const auto critical = sPlayerbotAIConfig.criticalHealth;
+    if (hp >= critical) return false; // keep mana lookups lazy
+    return BotSight::panic(hp, critical, !AI_VALUE2(bool, "has mana", "self target") ||
+        BotDecision::lowMana(AI_VALUE2(uint8, "mana", "self target"), sPlayerbotAIConfig.lowMana));
 }
 
 bool OutNumberedTrigger::IsActive()
@@ -202,7 +205,8 @@ Value<ObjectGuid>* DebuffOnAttackerTrigger::GetTargetValue()
 
 bool NoAttackersTrigger::IsActive()
 {
-    return !ai->GetUnit(AI_VALUE(ObjectGuid, "current target")) && AI_VALUE(uint8, "my attacker count") > 0;
+    const bool current = ai->GetUnit(AI_VALUE(ObjectGuid, "current target")) != nullptr;
+    return BotSight::noAttackers(current, current ? 0 : AI_VALUE(uint8, "my attacker count"));
 }
 
 bool InvalidTargetTrigger::IsActive()
@@ -633,12 +637,9 @@ bool TankAssistTrigger::IsActive()
 
 bool DpsAssistTrigger::IsActive()
 {
-    if (!AI_VALUE(bool, "has attackers"))
-        return false;
-
-    Unit* currentTarget = ai->GetUnit(AI_VALUE(ObjectGuid, "current target"));
-    if (!currentTarget)
-        return false;
+    const bool attackers = AI_VALUE(bool, "has attackers");
+    Unit* currentTarget = attackers ? ai->GetUnit(AI_VALUE(ObjectGuid, "current target")) : nullptr;
+    if (!BotSight::assist(attackers, currentTarget != nullptr, false)) return false;
 
     // If owner is waiting this will trigger attack again to call for pet
     WaitForAttackStrategy* strategy = WaitForAttackStrategy::Get(ai);
@@ -647,17 +648,7 @@ bool DpsAssistTrigger::IsActive()
         isWaitingForAttack = strategy->ShouldWait(ai); 
         
     Pet* pet = bot->GetPet();
-    if (pet)
-    {
-        UnitAI* creatureAI = ((Creature*)pet)->AI();
-        if (creatureAI)
-        {
-            if (isWaitingForAttack)
-                return false;
-        }
-    }
-
-    return true;
+    return BotSight::assist(attackers, currentTarget != nullptr, pet && ((Creature*)pet)->AI() && isWaitingForAttack);
 }
 
 bool IsBehindTargetTrigger::IsActive()
@@ -707,31 +698,11 @@ bool PossibleAddsTrigger::IsActive()
 bool NotDpsTargetActiveTrigger::IsActive()
 {
     Unit* target = ai->GetUnit(AI_VALUE(ObjectGuid, "current target"));
-    if (target)
-    {
-        if (target->IsPlayer())
-        {
-            return false;
-        }
-
-        if(sServerFacade.IsAlive(target))
-        {
-            // do not switch if enemy target
-            Unit* enemy = ai->GetUnit(AI_VALUE(ObjectGuid, "enemy player target"));
-            if (enemy)
-            {
-                return target != enemy;
-            }
-
-            Unit* dps = ai->GetUnit(AI_VALUE(ObjectGuid, "dps target"));
-            if (dps)
-            {
-                return target != dps;
-            }
-        }
-    }
-
-    return false;
+    const bool alive = target && !target->IsPlayer() && sServerFacade.IsAlive(target);
+    if (!alive) return false;
+    Unit* other = ai->GetUnit(AI_VALUE(ObjectGuid, "enemy player target"));
+    if (!other) other = ai->GetUnit(AI_VALUE(ObjectGuid, "dps target"));
+    return BotSight::switchDps(alive, target->IsPlayer(), other != nullptr, target == other);
 }
 
 bool NotDpsAoeTargetActiveTrigger::IsActive()

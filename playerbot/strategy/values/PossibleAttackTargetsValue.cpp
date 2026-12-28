@@ -1,4 +1,5 @@
 
+#include "playerbot/strategy/Perception.h"
 #include "playerbot/playerbot.h"
 #include "PossibleAttackTargetsValue.h"
 #include "PossibleTargetsValue.h"
@@ -300,13 +301,8 @@ bool PossibleAttackTargetsValue::IsValid(Unit* target, Player* player, float ran
     if (!IsPossibleTarget(target, player, range, ignoreCC))
         return false;
 
-    if (sServerFacade.GetThreatManager(target).getCurrentVictim())
-        return true;
-
-    if (target->GetGuidValue(UNIT_FIELD_TARGET))
-        return true;
-
-    if (target->GetObjectGuid().IsPlayer())
+    if (BotSight::engaged(sServerFacade.GetThreatManager(target).getCurrentVictim() != nullptr,
+                          !target->GetGuidValue(UNIT_FIELD_TARGET).IsEmpty(), target->GetObjectGuid().IsPlayer()))
         return true;
 
     PlayerbotAI* playerAI = player->GetPlayerbotAI();
@@ -337,7 +333,9 @@ bool PossibleAttackTargetsValue::IsPossibleTarget(Unit* target, Player* player, 
         }
 
         // If the target is CC'ed or is a CC target (don't place a dot before we recast cc...)
-        if(!ignoreCC && !HasIgnoreCCRti(target, player) && (HasBreakableCC(target, player) || HasUnBreakableCC(target, player)) || IsCcTarget(target, player))
+        const bool controlled = !ignoreCC && !HasIgnoreCCRti(target, player) &&
+            (HasBreakableCC(target, player) || HasUnBreakableCC(target, player));
+        if (BotSight::blocked(controlled, !controlled && IsCcTarget(target, player)))
         {
             return false;
         }

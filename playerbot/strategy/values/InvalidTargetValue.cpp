@@ -1,4 +1,5 @@
 
+#include "playerbot/strategy/Perception.h"
 #include "playerbot/playerbot.h"
 #include "InvalidTargetValue.h"
 #include "PossibleAttackTargetsValue.h"
@@ -12,7 +13,8 @@ using namespace ai;
 bool InvalidTargetValue::Calculate()
 {
     Unit* target = ai->GetUnit(AI_VALUE(ObjectGuid, qualifier));
-    if (!target || !target->IsInWorld() || target->GetMapId() != bot->GetMapId())
+    if (BotSight::missing(target != nullptr, target && target->IsInWorld(),
+                          target && target->GetMapId() == bot->GetMapId()))
     {
         return true;
     }
@@ -38,14 +40,11 @@ bool InvalidTargetValue::Calculate()
     }
 
     const bool validTarget = PossibleAttackTargetsValue::IsValid(target, bot);
+    bool cached = false;
     if (!validTarget)
     {
         std::list<ObjectGuid> attackers = AI_VALUE(std::list<ObjectGuid>, "possible attack targets");
-        if (std::find(attackers.begin(), attackers.end(), target->GetObjectGuid()) != attackers.end())
-        {
-            return false;
-        }
+        cached = std::find(attackers.begin(), attackers.end(), target->GetObjectGuid()) != attackers.end();
     }
-
-    return !validTarget;
+    return BotSight::invalid(validTarget, cached);
 }

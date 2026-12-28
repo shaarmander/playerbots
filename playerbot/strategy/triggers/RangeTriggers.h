@@ -1,4 +1,5 @@
 #pragma once
+#include "playerbot/strategy/Perception.h"
 #include "playerbot/strategy/Trigger.h"
 #include "playerbot/PlayerbotAIConfig.h"
 #include "playerbot/ServerFacade.h"
@@ -25,66 +26,14 @@ namespace ai
             {
                 const bool canMove = !PossibleAttackTargetsValue::HasBreakableCC(target, bot) && !PossibleAttackTargetsValue::HasUnBreakableCC(target, bot);
 
-                // Don't move if the target is targeting you and you can't add distance between you and the target (how fast bot runs)
-                if (target->GetTarget() == bot && canMove && target->GetSpeedInMotion() > (bot->GetSpeedInMotion() * 0.65))
-                {
+                if (BotSight::chased(target->GetTarget() == bot, canMove,
+                                     target->GetSpeedInMotion(), bot->GetSpeedInMotion()))
                     return false;
-                }
-
-                // Don't move if our flee range (how far bot runs) is too low to escape attack distance
-                // This is good if you don't want a bot to run away from an enemy that can't be cc or tanked
-                if (ai->GetRange("flee") <= ATTACK_DISTANCE)
-                    return false;
-
-                float const combatReach = bot->GetCombinedCombatReach(target, false);
-                float const minDistance = ai->GetRange("spell") + combatReach;
-                float const targetDistance = sServerFacade.GetDistance2d(bot, target) + combatReach;
-
-                // No need to move if the target is rooted and you can shoot
-                if (!canMove && (targetDistance > minDistance))
-                {
-                    return false;
-                }
-
-                bool isBoss = false;
-                bool isRaid = false;
-                bool isVictim = target->GetVictim() && target->GetVictim()->GetObjectGuid() == bot->GetObjectGuid();
-
-                if (target->IsCreature())
-                {
-                    Creature* creature = ai->GetCreature(target->GetObjectGuid());
-                    if (creature)
-                    {
-                        isBoss = creature->IsWorldBoss();
-                    }
-                }
-
-                if (bot->GetMap()->IsRaid())
-                    isRaid = true;
-
-                //if (isBoss || isRaid)
-                //    return sServerFacade.IsDistanceLessThan(targetDistance, (ai->GetRange("spell") + combatReach) / 2);
-
-                float coeff = 0.5f;
-                if (target->IsPlayer())
-                {
-                    if (!isVictim)
-                        coeff = 0.4f;
-                    else
-                        coeff = 0.6f;
-                }
-                else
-                {
-                    if (!isVictim)
-                        coeff = 0.4f;
-                    else
-                        coeff = 0.6f;
-                }
-
-                if (isRaid)
-                    coeff = 0.7f;
-
-                return sServerFacade.IsDistanceLessOrEqualThan(targetDistance, minDistance * coeff);
+                if (ai->GetRange("flee") <= ATTACK_DISTANCE) return false;
+                return BotSight::closeSpell(sServerFacade.GetDistance2d(bot, target),
+                    bot->GetCombinedCombatReach(target, false), ai->GetRange("spell"),
+                    sPlayerbotAIConfig.targetPosRecalcDistance, canMove,
+                    target->GetVictim() == bot, bot->GetMap()->IsRaid());
             }
             return false;
         }
@@ -200,7 +149,7 @@ namespace ai
                     return false;
                 }
 
-                return sServerFacade.IsDistanceLessOrEqualThan(AI_VALUE2(float, "distance", "current target"), distance);
+                return BotSight::within(AI_VALUE2(float, "distance", "current target"), distance, sPlayerbotAIConfig.targetPosRecalcDistance);
             }
 
             return false;

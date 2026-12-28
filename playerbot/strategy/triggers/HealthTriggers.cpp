@@ -28,7 +28,7 @@ bool HealthInRangeTrigger::IsActive()
                 else
                     healthPredict = healthPercent - incDmgPercent;
 
-                healthCheck = healthPredict < maxValue && healthPredict >= minValue;
+                healthCheck = BotSight::band(healthPredict, minValue, maxValue);
                 if (healthCheck && ai->HasStrategy("debug", BotState::BOT_STATE_NON_COMBAT))
                 {
                     std::string msg = GetTargetName() + " hp: " + std::to_string(healthPercent) + ", predicted: " + std::to_string(healthPredict);

@@ -1,4 +1,5 @@
 
+#include "playerbot/strategy/Perception.h"
 #include "playerbot/playerbot.h"
 #include "StatsValues.h"
 
@@ -12,7 +13,7 @@ uint8 HealthValue::Calculate()
     Unit* target = GetTarget();
     if (!target)
         return 100;
-    return (static_cast<float> (target->GetHealth()) / target->GetMaxHealth()) * 100;
+    return BotSight::percent(target->GetHealth(), target->GetMaxHealth());
 }
 
 bool IsDeadValue::Calculate()
@@ -81,7 +82,7 @@ uint8 ManaValue::Calculate()
     Unit* target = GetTarget();
     if (!target)
         return 100;
-    return (static_cast<float> (target->GetPower(POWER_MANA)) / target->GetMaxPower(POWER_MANA)) * 100;
+    return BotSight::percent(target->GetPower(POWER_MANA), target->GetMaxPower(POWER_MANA));
 }
 
 bool HasManaValue::Calculate()

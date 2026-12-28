@@ -1,4 +1,5 @@
 #pragma once
+#include "playerbot/strategy/Perception.h"
 #include "playerbot/strategy/Trigger.h"
 #include "playerbot/PlayerbotAIConfig.h"
 
@@ -19,7 +20,7 @@ namespace ai
         virtual bool IsActive() override
         {
             float value = GetValue();
-            return value < maxValue && value >= minValue;
+            return BotSight::band(value, minValue, maxValue);
         }
 
     protected:

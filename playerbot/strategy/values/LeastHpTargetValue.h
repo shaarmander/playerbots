@@ -1,4 +1,5 @@
 #pragma once
+#include "playerbot/strategy/Perception.h"
 #include "playerbot/strategy/Value.h"
 #include "TargetValue.h"
 
@@ -15,13 +16,11 @@ namespace ai
         virtual void CheckAttacker(Unit* attacker, ThreatManager* threatManager) override
         {
             // do not use this logic for pvp
-            if (attacker->IsPlayer())
+            const bool player = attacker->IsPlayer();
+            if (!BotSight::rankable(player, !player && IsCcTarget(attacker)))
                 return;
 
-            if (IsCcTarget(attacker))
-                return;
-
-            if (!result || result->GetHealth() > attacker->GetHealth())
+            if (BotSight::prefer(result != nullptr, result ? result->GetHealth() : 0, attacker->GetHealth()))
                 result = attacker;
         }
     protected:

@@ -1,4 +1,5 @@
 #pragma once
+#include "playerbot/strategy/Perception.h"
 #include "playerbot/strategy/Value.h"
 
 namespace ai
@@ -16,7 +17,7 @@ namespace ai
 
             float targetOrientation = target->GetOrientation();
             float orientation = bot->GetOrientation();
-            return bot->CanReachWithMeleeAttack(target) && abs(targetOrientation - orientation) < M_PI / 2;
+            return BotSight::behind(bot->CanReachWithMeleeAttack(target), targetOrientation, orientation);
         }
     };
 }
