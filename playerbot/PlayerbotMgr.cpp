@@ -2280,11 +2280,13 @@ std::list<std::string> PlayerbotHolder::HandleGroup(Player* master, const std::s
             break;
 
 #if __has_include("Util/LabTraining.h")
-        if (LabTraining::enabled() && groupSize == 40)
+        if (LabTraining::enabled() && (groupSize == 40 || (groupSize == 20 &&
+            std::getenv("WOW_AI_LAB_WORKER") && std::getenv("WOW_AI_ONYXIA_20"))))
         {
             // Slot 0 is the scenario warrior. Keep class, race and requested
             // talent role stable even if creation of one character is retried.
-            uint32 i = currentGroupSize;
+            // The smaller Onyxia raid uses every other normal slot, starting at zero.
+            uint32 i = currentGroupSize * (groupSize == 20 ? 2 : 1);
             const char* spec = i < 3 ? "warrior race=human role=tank" :
                 i < 6 ? "warrior race=human role=dps" :
                 i < 11 ? "priest race=dwarf role=healer" :
