@@ -887,12 +887,12 @@ void TestRegistry::EnsureTestsRegistered()
     // Use the instance's own boss, eggs and whelp spawns. No trash clear or substitute spawn.
     RegisterNamedLocation("onyxia_approach", GuidPosition(ObjectGuid(), WorldPosition(249, -55.0f, -216.0f, -84.5f)));
     RegisterTest("onyxia40", {
-        "require bot is level=60 class=warrior gear=best",
+        "require bot is level=60 class=warrior gear=blue",
         "monitor mob 10184 is dead => pass \"Onyxia killed\"",
         "monitor party wiped => fail \"Raid wiped\"",
         "monitor time > 720 => fail \"Timed out\"",
         "monitor not on map 249 => abort \"Lost the raid instance\"",
-        "mgroup size=40 gear=best",
+        "mgroup size=40 gear=blue",
         "gm on",
         "wait group 40 240",
         "teleport onyxia_approach",

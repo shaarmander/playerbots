@@ -442,7 +442,23 @@ TestResult CommandSetupTeleportGroup::Execute(const std::string& params, Player*
                   ",inWorld=" + (member->IsInWorld() ? "1" : "0") +
                   ",tp=" + (member->IsBeingTeleported() ? "1" : "0") + ")";
 
-        ai->RunOnOwningThread(member, [&ctx, mapId, x, y, z, orient](Player* m)
+        float px = x, py = y, pz = z;
+        bool scatter = ctx.testName == "lab_raid40" || ctx.testName == "geddon40" || ctx.testName == "onyxia40";
+#if __has_include("Util/LabTraining.h")
+        scatter = scatter && !LabTraining::enabled(); // the stepped worker stages its own approach
+#endif
+        if (scatter)
+        {
+            float angle = float(member->GetGUIDLow() % 256) * 2.399963f;
+            float radius = 1.5f + float(member->GetGUIDLow() * 37 % 59) * .1f;
+            float tx = x + radius * std::cos(angle), ty = y + radius * std::sin(angle);
+            float floor = bot->GetMap()->GetHeight(tx, ty, z + 3.f);
+            if (std::abs(floor - z) < 5.f && bot->IsWithinLOS(tx, ty, floor + 1.f))
+            {
+                px = tx; py = ty; pz = floor;
+            }
+        }
+        ai->RunOnOwningThread(member, [&ctx, mapId, x=px, y=py, z=pz, orient](Player* m)
         {
             // The return value matters: Player::TeleportTo refuses a charmed player, an invalid
             // coordinate, or a map the player may not enter - reporting the attempt without it was the

@@ -21,12 +21,12 @@ void TestRegistry::RegisterRaidTests()
             auto id = std::to_string(entry);
             RegisterNamedLocation("lab_raid_start", GuidPosition(ObjectGuid(), WorldPosition(map,x,y,z)));
             RegisterTest("lab_raid40", {
-                "require bot is level=60 class=warrior gear=best",
+                "require bot is level=60 class=warrior gear=blue",
                 "monitor mob " + id + " is dead => pass \"Boss killed\"",
                 "monitor party wiped => fail \"Raid wiped\"",
                 "monitor time > 720 => fail \"Timed out\"",
                 "monitor not on map " + std::to_string(map) + " => abort \"Left raid\"",
-                "mgroup size=40 gear=best", "gm on", "wait group 40 240",
+                "mgroup size=40 gear=blue", "gm on", "wait group 40 240",
                 "teleport lab_raid_start","wait 2","clear except=" + id + " radius=180",
                 "teleport group expect=40", ".bot r @tank co + mark rti", "gm off",
                 "pull " + id, "observe"
@@ -527,12 +527,12 @@ void TestRegistry::RegisterGeddonTests()
 
     RegisterNamedLocation("geddon_approach", GuidPosition(ObjectGuid(), WorldPosition(409, 739.986f, -953.215f, -185.755f)));
     RegisterTest("geddon40", {
-        "require bot is level=60 class=warrior gear=best",
+        "require bot is level=60 class=warrior gear=blue",
         "monitor mob 12056 is dead => pass \"Baron Geddon killed\"",
         "monitor party wiped => fail \"Raid wiped\"",
         "monitor time > 720 => fail \"Timed out\"",
         "monitor not on map 409 => abort \"Lost the raid instance\"",
-        "mgroup size=40 gear=best",
+        "mgroup size=40 gear=blue",
         "gm on",
         "wait group 40 240",
         "teleport geddon_approach",

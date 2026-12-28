@@ -6997,6 +6997,10 @@ bool PlayerbotAI::AllowActivity(ActivityType activityType, bool checkNow)
 
 bool PlayerbotAI::HasCheat(BotCheatMask mask) const
 {
+    // In a fair raid even a per-character command cannot override the lab.
+    static bool const fairRaid = std::getenv("WOW_AI_FAIR_RAID") != nullptr;
+    if (fairRaid)
+        return false;
     if (((uint32)mask & (uint32)cheatMask) != 0)
         return true;
 
